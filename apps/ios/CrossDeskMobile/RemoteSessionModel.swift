@@ -563,6 +563,11 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         unlock.sendStroke = { [weak self] keyCode in
             self?.bridge.sendKeyChord(keyCode, modifiers: [])
         }
+        unlock.sendFocusTap = { [weak self] in
+            guard let self else { return }
+            self.bridge.sendPointer(x: 0.5, y: 0.5, action: .leftDown)
+            self.bridge.sendPointer(x: 0.5, y: 0.5, action: .leftUp)
+        }
         unlock.onUnlocked = { [weak self] in
             DispatchQueue.main.async { self?.unlockBannerVisible = false }
         }
@@ -2308,6 +2313,7 @@ final class UnlockManager: ObservableObject {
     var remoteID = ""
     var sendChord: ((UInt, [UInt]) -> Void)?
     var sendStroke: ((UInt) -> Void)?
+    var sendFocusTap: (() -> Void)?
     var onUnlocked: (() -> Void)?
 
     private let faceIDKeyPrefix = "crossdesk.mobile.unlock-faceid."
@@ -2351,7 +2357,7 @@ final class UnlockManager: ObservableObject {
             status = NSLocalizedString("未设置解锁密码", comment: "")
             return
         }
-        guard !busy else { return }
+        guard !busy, !typing else { return }
         busy = true
         guard faceID else { busy = false; type(password); return }
         let context = LAContext()
@@ -2378,17 +2384,18 @@ final class UnlockManager: ObservableObject {
         typing = true
         status = NSLocalizedString("正在输入解锁密码…", comment: "")
         let characters = Array(password)
-        // Give the Face ID sheet time to dismiss and the remote password field a
-        // moment to focus, then pace the keystrokes like a human so the secure
-        // desktop does not drop early keys. Sent through the bridge directly.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+        // A quick tap on the lock screen centre focuses the password box; without
+        // it the first keystrokes are dropped (seen as "only 7 of 9 chars"). Then
+        // pace the keys like a human so the secure desktop does not drop them.
+        sendFocusTap?()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             self?.sendChars(characters, index: 0)
         }
     }
 
     private func sendChars(_ characters: [Character], index: Int) {
         if index >= characters.count {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.30) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.40) { [weak self] in
                 guard let self else { return }
                 self.sendStroke?(0x0D) // Enter
                 self.status = NSLocalizedString("已发送解锁密码", comment: "")
@@ -2400,7 +2407,7 @@ final class UnlockManager: ObservableObject {
         if let (keyCode, shift) = Self.keyChord(characters[index]) {
             sendChord?(keyCode, shift ? [0x10] : [])
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             self?.sendChars(characters, index: index + 1)
         }
     }
