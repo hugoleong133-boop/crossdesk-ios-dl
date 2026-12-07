@@ -2662,6 +2662,7 @@ struct AutoUnlockSettingsView: View {
                         .autocorrectionDisabled()
                         .textContentType(.password)
                     Toggle(NSLocalizedString("使用面容ID自动输入", comment: ""), isOn: $faceID)
+                        .disabled(password.isEmpty && !unlock.configured)
                 } header: {
                     Text(NSLocalizedString("自动解锁被控端", comment: ""))
                 } footer: {

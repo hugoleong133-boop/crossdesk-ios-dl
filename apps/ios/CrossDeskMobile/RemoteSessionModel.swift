@@ -2388,7 +2388,7 @@ final class UnlockManager: ObservableObject {
 
     private func sendChars(_ characters: [Character], index: Int) {
         if index >= characters.count {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.30) { [weak self] in
                 guard let self else { return }
                 self.sendStroke?(0x0D) // Enter
                 self.status = NSLocalizedString("已发送解锁密码", comment: "")
@@ -2400,7 +2400,7 @@ final class UnlockManager: ObservableObject {
         if let (keyCode, shift) = Self.keyChord(characters[index]) {
             sendChord?(keyCode, shift ? [0x10] : [])
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
             self?.sendChars(characters, index: index + 1)
         }
     }
