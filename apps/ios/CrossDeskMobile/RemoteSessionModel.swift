@@ -1477,7 +1477,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         guard unlock.faceID else { return }
         // Trigger only after the remote picture has arrived and settled, so the
         // lock screen input path is warm (this is why the manual tap always works).
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             guard let self, self.isConnected, self.unlockBannerVisible else { return }
             self.unlock.unlock()
         }
