@@ -43,6 +43,7 @@ enum ControlType {
   microphone_status = 19,
   cursor_image = 20,
   display_windows = 21,
+  virtual_display = 22,
 };
 
 enum class MicrophoneState { off, ready, busy, unavailable };
@@ -229,6 +230,16 @@ struct ServiceCommand {
   ServiceCommandFlag flag;
 };
 
+// Controller request to enter/leave a controller-sized virtual "super screen"
+// on a Windows host (create a virtual display, stream it, optionally turn the
+// physical monitor off). width/height are physical pixels; 0 means "follow the
+// current controller display".
+struct VirtualDisplayCommand {
+  bool enable;
+  int width;
+  int height;
+};
+
 enum class PrivacyState { unsupported, off, starting, on, stopping, failed };
 enum class PrivacyCommandFlag { query, enable, disable, lock };
 struct PrivacyCommand {
@@ -282,6 +293,7 @@ struct RemoteAction {
     int d;
     ServiceStatus ss;
     ServiceCommand c;
+    VirtualDisplayCommand vd;
     PrivacyCommand pc;
     PrivacyStatus ps;
     VideoSettings vs;

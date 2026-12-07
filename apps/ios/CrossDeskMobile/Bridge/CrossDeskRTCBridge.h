@@ -237,6 +237,10 @@ typedef struct {
 /// Send a raw `file_browser` request/reply to the controlled computer over the
 /// reliable control stream. Callers pass UTF-8 JSON.
 - (void)sendFileBrowserMessage:(NSData *)message;
+/// Ask the controlled computer to enter (enable=YES) or leave a controller-sized
+/// virtual "super screen". width/height are physical pixels (0 follows current).
+- (void)sendVirtualDisplay:(BOOL)enable width:(NSInteger)width height:(NSInteger)height
+    NS_SWIFT_NAME(sendVirtualDisplay(_:width:height:));
 - (void)sendSecureAttentionSequence;
 - (void)sendPrivacyCommand:(BOOL)enable
                       lock:(BOOL)lock

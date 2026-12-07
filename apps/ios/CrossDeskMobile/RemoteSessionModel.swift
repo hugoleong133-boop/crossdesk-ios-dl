@@ -464,6 +464,8 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     @Published private(set) var transferStatus = ""
     @Published private(set) var transferProgress = 0.0
     @Published private(set) var receivedFileURL: URL?
+    @Published private(set) var superScreenActive = false
+    @Published private(set) var superScreenSize = CGSize.zero
     @Published private(set) var frameCount: UInt64 = 0
     @Published private(set) var history = SignalServerConfiguration.official.history
     @Published private(set) var recentConnections: [RecentConnection] = []
@@ -905,6 +907,8 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         receivedFileURL = nil
         fileBrowser.reset()
         unlock.refresh(for: "")
+        superScreenActive = false
+        superScreenSize = .zero
         resetRemoteHostInfo()
         activeProfileKey = nil
         preferences = .global
@@ -1430,6 +1434,26 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         transferStatus = String(format: NSLocalizedString("正在发送 %1$@", comment: ""), String(describing: url.lastPathComponent))
         transferProgress = 0
         bridge.sendFile(at: url)
+    }
+
+    /// Enter a controller-sized virtual "super screen" on the controlled computer.
+    func enableSuperScreen() {
+        guard hasNetworkConsent, isConnected, !viewOnly else { return }
+        let size = displayGeometrySize
+        let width = Int(size.width.rounded())
+        let height = Int(size.height.rounded())
+        superScreenSize = (width > 0 && height > 0) ? size : .zero
+        superScreenActive = true
+        bridge.sendVirtualDisplay(true, width: width, height: height)
+        controlStatus = NSLocalizedString("已开启超级屏", comment: "")
+    }
+
+    func exitSuperScreen() {
+        guard hasNetworkConsent, isConnected else { return }
+        superScreenActive = false
+        superScreenSize = .zero
+        bridge.sendVirtualDisplay(false, width: 0, height: 0)
+        controlStatus = NSLocalizedString("已退出超级屏", comment: "")
     }
 
     private func startPrivacyMonitoring() {

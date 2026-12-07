@@ -1289,6 +1289,19 @@ MiniRtcParams MakeParams(const RTCState &state, const std::string &user_id,
   [self sendMessage:bytes reliable:YES stream:kControlStream];
 }
 
+- (void)sendVirtualDisplay:(BOOL)enable width:(NSInteger)width height:(NSInteger)height {
+  const uint64_t generation = _activeControllerGeneration.load();
+  dispatch_async(_rtcQueue, ^{
+    if (![self isControllerGenerationActive:generation] || !self->_state->controller_peer) return;
+    RemoteAction action{};
+    action.type = ControlType::virtual_display;
+    action.vd = {static_cast<bool>(enable), static_cast<int>(width), static_cast<int>(height)};
+    const auto message = action.to_json();
+    MiniRtcSendReliableDataFrame(self->_state->controller_peer, message.data(),
+                                 message.size(), kControlStream);
+  });
+}
+
 - (void)sendPrivacyCommand:(BOOL)enable
                       lock:(BOOL)lock
            blockLocalInput:(BOOL)blockLocalInput

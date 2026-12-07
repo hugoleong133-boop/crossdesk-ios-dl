@@ -1524,6 +1524,8 @@ private struct FloatingSessionMenu: View {
     @State private var endpointsExpanded = false
     @State private var displayedNetworkSnapshot: RemoteNetworkSnapshot
     @State private var displayedFrameSize: CGSize
+    @State private var superScreenConfirm = false
+    @State private var showMultiDisplay = false
     let showKeyboard: () -> Void
     let chooseFile: () -> Void
     let chooseDownload: () -> Void
@@ -1599,6 +1601,15 @@ private struct FloatingSessionMenu: View {
                     return
                 }
             }
+        }
+        .alert(NSLocalizedString("使用「超级屏」", comment: ""), isPresented: $superScreenConfirm) {
+            Button(NSLocalizedString("确定", comment: "")) { session.enableSuperScreen() }
+            Button(NSLocalizedString("取消", comment: ""), role: .cancel) {}
+        } message: {
+            Text(NSLocalizedString("畅享高分辨率、高帧率，所有内容将适配显示至「超级屏」，同时关闭被控端显示屏。", comment: ""))
+        }
+        .sheet(isPresented: $showMultiDisplay) {
+            SuperScreenManageView(session: session)
         }
     }
 
@@ -1718,6 +1729,15 @@ private struct FloatingSessionMenu: View {
                         FloatingControlLabel(title: NSLocalizedString("显示器", comment: ""), icon: Image(systemName: "display"))
                     }
                     .buttonStyle(.plain)
+
+                    FloatingControlButton(title: session.superScreenActive ? NSLocalizedString("超级屏·使用中", comment: "") : NSLocalizedString("超级屏", comment: ""),
+                                          symbol: "rectangle.on.rectangle", selected: session.superScreenActive) {
+                        if session.superScreenActive {
+                            showMultiDisplay = true
+                        } else {
+                            superScreenConfirm = true
+                        }
+                    }
 
                     FloatingControlButton(title: NSLocalizedString("自动旋转屏幕", comment: ""),
                                           symbol: "rotate.right", selected: session.preferences.autoRotate) {
@@ -2647,5 +2667,60 @@ struct AutoUnlockSettingsView: View {
             }
         }
         .onAppear { faceID = unlock.faceID }
+    }
+}
+
+// MARK: - Super screen management sheet (图八)
+
+struct SuperScreenManageView: View {
+    @ObservedObject var session: RemoteSessionModel
+    @Environment(\.dismiss) private var dismiss
+
+    private var sizeLabel: String {
+        let size = session.superScreenSize
+        if size.width > 0 && size.height > 0 {
+            return "\(Int(size.width)) × \(Int(size.height))"
+        }
+        return NSLocalizedString("跟随当前显示屏", comment: "")
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    HStack(spacing: 10) {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
+                        Text(NSLocalizedString("超级屏", comment: "")).font(.body)
+                    }
+                    HStack {
+                        Text(NSLocalizedString("分辨率", comment: ""))
+                        Spacer()
+                        Text(sizeLabel).foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        Text(NSLocalizedString("缩放", comment: ""))
+                        Spacer()
+                        Text("100%").foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text(NSLocalizedString("多显示屏管理", comment: ""))
+                }
+                Section {
+                    Button(role: .destructive) {
+                        session.exitSuperScreen()
+                        dismiss()
+                    } label: {
+                        Text(NSLocalizedString("退出超级屏", comment: ""))
+                    }
+                }
+            }
+            .navigationTitle(NSLocalizedString("多显示屏管理", comment: ""))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(NSLocalizedString("关闭", comment: "")) { dismiss() }
+                }
+            }
+        }
     }
 }

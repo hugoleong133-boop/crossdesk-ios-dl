@@ -405,6 +405,11 @@ std::string RemoteAction::ToJson(const RemoteAction& action) {
     case ControlType::service_command:
       object["service_command"] = {{"flag", action.c.flag}};
       break;
+    case ControlType::virtual_display:
+      object["virtual_display"] = {{"enable", action.vd.enable},
+                                   {"width", action.vd.width},
+                                   {"height", action.vd.height}};
+      break;
     case ControlType::privacy_command:
       object["privacy_command"] = {{"flag", action.pc.flag},
                                    {"block_local_input", action.pc.block_local_input}};
@@ -737,6 +742,16 @@ bool RemoteAction::FromJson(const std::string& json_string,
         output.c.flag = static_cast<ServiceCommandFlag>(
             object.at("service_command").at("flag").get<int>());
         break;
+      case ControlType::virtual_display: {
+        const auto& command = object.at("virtual_display");
+        if (!command.at("enable").is_boolean()) return false;
+        const auto width = command.at("width").get<int64_t>();
+        const auto height = command.at("height").get<int64_t>();
+        if (width < 0 || width > 16384 || height < 0 || height > 16384) return false;
+        output.vd = {command.at("enable").get<bool>(),
+                     static_cast<int>(width), static_cast<int>(height)};
+        break;
+      }
       case ControlType::privacy_command: {
         const auto& command = object.at("privacy_command");
         const int flag = command.at("flag").get<int>();
