@@ -25,9 +25,15 @@ jobs:
         with:
           xmake-version: "3.1.1"
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
       - name: Host Python deps
         run: |
-          python3 -m pip install --upgrade pip setuptools wheel || true
+          python3 -m pip install --upgrade pip setuptools wheel
+          python3 -c 'import setuptools, wheel, pip'
           xmake --version
 
       - name: Restore script exec bits
