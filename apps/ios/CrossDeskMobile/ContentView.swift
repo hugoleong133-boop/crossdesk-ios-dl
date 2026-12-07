@@ -315,11 +315,7 @@ private struct ConnectionHomeView: View {
 
         }
         .toolbar {
-            if #available(iOS 26.0, *) {
-                navigationToolbar.sharedBackgroundVisibility(.hidden)
-            } else {
-                navigationToolbar
-            }
+            navigationToolbar
         }
         .background {
             KeyboardDismissTapView {
@@ -430,7 +426,6 @@ private struct ConnectionHomeView: View {
     }
 
     private var announcementPlacement: ToolbarItemPlacement {
-        if #available(iOS 27.0, *) { return .topBarPinnedTrailing }
         return .navigationBarTrailing
     }
 
