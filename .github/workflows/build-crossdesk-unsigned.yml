@@ -1,0 +1,80 @@
+name: build-crossdesk-unsigned
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: "3.1.1"
+
+      - name: Host Python deps
+        run: |
+          python3 -m pip install --upgrade pip setuptools wheel || true
+          xmake --version
+
+      - name: Build iOS native dependencies (MiniRTC / OpenSSL / wire)
+        env:
+          CONFIGURATION: Release
+          PLATFORM_NAME: iphoneos
+          CURRENT_ARCH: arm64
+          CROSSDESK_NATIVE_VERBOSE: "1"
+        run: apps/ios/scripts/build_minirtc_ios.sh
+
+      - name: Build App (unsigned)
+        run: |
+          xcodebuild \
+            -project apps/ios/CrossDeskMobile.xcodeproj \
+            -scheme CrossDeskMobile \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DD \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            COMPILER_INDEX_STORE_ENABLE=NO IPHONEOS_DEPLOYMENT_TARGET=16.0 \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP="build/DD/Build/Products/Release-iphoneos/CrossDeskMobile.app"
+          test -d "$APP"
+          rm -rf Payload CrossDeskMobile-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry CrossDeskMobile-unsigned.ipa Payload
+          ls -lh CrossDeskMobile-unsigned.ipa
+
+      - name: Upload IPA
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrossDeskMobile-unsigned
+          path: CrossDeskMobile-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Upload logs (failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            apps/ios/Vendor/**
+            build/**
+          if-no-files-found: ignore
