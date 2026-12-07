@@ -248,6 +248,11 @@ struct RemoteSessionView: View {
             floatingStatusControls(mouseLayout: mouseLayout, keyboardLift: lift)
                 .zIndex(30)
 
+            if session.unlockBannerVisible {
+                unlockBannerOverlay
+                    .zIndex(29)
+            }
+
             if session.isConnected && session.privacyScreen.unlockNotice {
                 privacyUnlockOverlay.zIndex(60)
             }
@@ -478,6 +483,43 @@ struct RemoteSessionView: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .ignoresSafeArea()
+    }
+
+    /// Floating "使用面容ID解锁电脑" pill over the remote lock screen (UU-style).
+    private var unlockBannerOverlay: some View {
+        VStack {
+            Spacer()
+            HStack(spacing: 10) {
+                Button {
+                    session.unlock.unlock()
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "faceid").font(.system(size: 18, weight: .semibold))
+                        Text(NSLocalizedString("使用面容ID解锁电脑", comment: ""))
+                            .font(.system(size: 15, weight: .semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .background(Color(white: 0.25).opacity(0.92), in: Capsule())
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    session.dismissUnlockBanner()
+                } label: {
+                    Image(systemName: "xmark").font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(Color(white: 0.25).opacity(0.92), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(NSLocalizedString("忽略", comment: ""))
+            }
+            .padding(.bottom, 96)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(true)
     }
 
     private func floatingStatusControls(mouseLayout: VirtualMouseLayout?, keyboardLift: CGFloat) -> some View {
@@ -1762,10 +1804,6 @@ private struct FloatingSessionMenu: View {
                     if session.isConnected {
                         FloatingControlButton(title: NSLocalizedString("自动解锁", comment: ""),
                                               symbol: "faceid", action: chooseUnlockSettings)
-                    }
-                    if session.isConnected, session.unlock.configured {
-                        FloatingControlButton(title: NSLocalizedString("面容ID解锁", comment: ""),
-                                              symbol: "lock.open.fill", action: { session.unlock.unlock() })
                     }
                     FloatingControlButton(title: NSLocalizedString("网络状态", comment: ""), symbol: "chart.bar.xaxis") {
                         endpointsExpanded = false

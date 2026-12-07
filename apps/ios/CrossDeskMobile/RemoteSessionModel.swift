@@ -466,6 +466,8 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     @Published private(set) var receivedFileURL: URL?
     @Published private(set) var superScreenActive = false
     @Published private(set) var superScreenSize = CGSize.zero
+    @Published private(set) var unlockBannerVisible = false
+    private var autoUnlockPrompted = false
     @Published private(set) var frameCount: UInt64 = 0
     @Published private(set) var history = SignalServerConfiguration.official.history
     @Published private(set) var recentConnections: [RecentConnection] = []
@@ -556,6 +558,9 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         fileBrowser.send = { [weak bridge] data in bridge?.sendFileBrowserMessage(data) }
         unlock.sendChord = { [weak self] keyCode, modifiers in self?.sendKeyChord(keyCode, modifiers: modifiers) }
         unlock.sendStroke = { [weak self] keyCode in self?.sendKeyStroke(keyCode) }
+        unlock.onUnlocked = { [weak self] in
+            DispatchQueue.main.async { self?.unlockBannerVisible = false }
+        }
         networkPath.pathUpdateHandler = { [weak self] path in
             guard path.status == .satisfied else { return }
             DispatchQueue.main.async { [weak self] in
@@ -909,6 +914,8 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         unlock.refresh(for: "")
         superScreenActive = false
         superScreenSize = .zero
+        unlockBannerVisible = false
+        autoUnlockPrompted = false
         resetRemoteHostInfo()
         activeProfileKey = nil
         preferences = .global
@@ -1456,6 +1463,24 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         controlStatus = NSLocalizedString("已退出超级屏", comment: "")
     }
 
+    /// Reveal the lock-screen "使用面容ID解锁电脑" button as soon as a session that
+    /// has a saved sign-in credential becomes visible, and auto-prompt Face ID once.
+    private func presentUnlockIfNeeded() {
+        guard hasNetworkConsent, unlock.configured else { return }
+        unlockBannerVisible = true
+        guard unlock.faceID, !autoUnlockPrompted else { return }
+        autoUnlockPrompted = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            guard let self, self.isConnected, self.unlockBannerVisible else { return }
+            self.unlock.unlock()
+        }
+    }
+
+    func dismissUnlockBanner() {
+        unlockBannerVisible = false
+        autoUnlockPrompted = true
+    }
+
     private func startPrivacyMonitoring() {
         guard privacyTimer == nil else { return }
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
@@ -1634,6 +1659,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
             audioPlayer.setEnabled(audioEnabled)
             bridge.setAudioEnabled(audioEnabled)
             AppOrientation.setSessionAutoRotate(preferences.autoRotate)
+            presentUnlockIfNeeded()
         case 2: connectionStatus = NSLocalizedString("正在收集 ICE 候选", comment: "")
         case 3: finishConnection(withError: NSLocalizedString("网络连接已中断，请重新连接。", comment: ""))
         case 4:
@@ -2275,6 +2301,7 @@ final class UnlockManager: ObservableObject {
     var remoteID = ""
     var sendChord: ((UInt, [UInt]) -> Void)?
     var sendStroke: ((UInt) -> Void)?
+    var onUnlocked: (() -> Void)?
 
     private let faceIDKeyPrefix = "crossdesk.mobile.unlock-faceid."
 
@@ -2342,6 +2369,7 @@ final class UnlockManager: ObservableObject {
         }
         sendStroke?(0x0D) // Enter
         status = NSLocalizedString("已发送解锁密码", comment: "")
+        onUnlocked?()
     }
 
     /// US-layout virtual-key mapping for the characters commonly used in a
