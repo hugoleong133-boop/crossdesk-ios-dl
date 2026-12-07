@@ -1789,7 +1789,7 @@ private struct FloatingSessionMenu: View {
                                               symbol: "arrow.down.circle", action: chooseDownload)
                     }
                     if session.isConnected {
-                        FloatingControlButton(title: NSLocalizedString("自动解锁", comment: ""),
+                        FloatingControlButton(title: NSLocalizedString("密码设置", comment: ""),
                                               symbol: "faceid", action: chooseUnlockSettings)
                     }
                     if session.isConnected, session.unlock.configured {
@@ -2688,7 +2688,7 @@ struct AutoUnlockSettingsView: View {
                     Section { Text(unlock.status).font(.caption).foregroundStyle(.secondary) }
                 }
             }
-            .navigationTitle(NSLocalizedString("自动解锁", comment: ""))
+            .navigationTitle(NSLocalizedString("密码设置", comment: ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
