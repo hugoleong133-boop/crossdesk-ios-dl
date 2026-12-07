@@ -1471,11 +1471,13 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     /// Reveal the lock-screen "使用面容ID解锁电脑" button as soon as a session that
     /// has a saved sign-in credential becomes visible, and auto-prompt Face ID once.
     private func presentUnlockIfNeeded() {
-        guard hasNetworkConsent, unlock.configured else { return }
-        unlockBannerVisible = true
-        guard unlock.faceID, !autoUnlockPrompted else { return }
+        guard hasNetworkConsent, unlock.configured, !autoUnlockPrompted else { return }
         autoUnlockPrompted = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+        unlockBannerVisible = true
+        guard unlock.faceID else { return }
+        // Trigger only after the remote picture has arrived and settled, so the
+        // lock screen input path is warm (this is why the manual tap always works).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
             guard let self, self.isConnected, self.unlockBannerVisible else { return }
             self.unlock.unlock()
         }
@@ -1664,7 +1666,6 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
             audioPlayer.setEnabled(audioEnabled)
             bridge.setAudioEnabled(audioEnabled)
             AppOrientation.setSessionAutoRotate(preferences.autoRotate)
-            presentUnlockIfNeeded()
         case 2: connectionStatus = NSLocalizedString("正在收集 ICE 候选", comment: "")
         case 3: finishConnection(withError: NSLocalizedString("网络连接已中断，请重新连接。", comment: ""))
         case 4:
@@ -1806,6 +1807,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         )
         frameCount &+= 1
         captureRecentThumbnailIfNeeded(pixelBuffer)
+        presentUnlockIfNeeded()
     }
 
     func rtcBridge(_ bridge: CrossDeskRTCBridge,
@@ -2309,6 +2311,8 @@ final class UnlockManager: ObservableObject {
     var onUnlocked: (() -> Void)?
 
     private let faceIDKeyPrefix = "crossdesk.mobile.unlock-faceid."
+    private var busy = false
+    private var typing = false
 
     func refresh(for id: String) {
         remoteID = id
@@ -2347,11 +2351,14 @@ final class UnlockManager: ObservableObject {
             status = NSLocalizedString("未设置解锁密码", comment: "")
             return
         }
-        guard faceID else { type(password); return }
+        guard !busy else { return }
+        busy = true
+        guard faceID else { busy = false; type(password); return }
         let context = LAContext()
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else {
             // No Face ID/Touch ID enrolled: still let the user unlock by typing.
+            busy = false
             type(password)
             return
         }
@@ -2359,6 +2366,7 @@ final class UnlockManager: ObservableObject {
                                localizedReason: NSLocalizedString("使用面容ID解锁电脑", comment: "")) { [weak self] success, _ in
             DispatchQueue.main.async {
                 guard let self else { return }
+                self.busy = false
                 if success { self.type(password) }
                 else { self.status = NSLocalizedString("面容ID未通过", comment: "") }
             }
@@ -2366,6 +2374,8 @@ final class UnlockManager: ObservableObject {
     }
 
     private func type(_ password: String) {
+        guard !typing else { return }
+        typing = true
         status = NSLocalizedString("正在输入解锁密码…", comment: "")
         let characters = Array(password)
         // Give the Face ID sheet time to dismiss and the remote password field a
@@ -2382,6 +2392,7 @@ final class UnlockManager: ObservableObject {
                 guard let self else { return }
                 self.sendStroke?(0x0D) // Enter
                 self.status = NSLocalizedString("已发送解锁密码", comment: "")
+                self.typing = false
                 self.onUnlocked?()
             }
             return
