@@ -30,6 +30,11 @@ jobs:
           python3 -m pip install --upgrade pip setuptools wheel || true
           xmake --version
 
+      - name: Restore script exec bits
+        run: |
+          chmod +x apps/ios/scripts/*.sh apps/ios/ci_scripts/*.sh || true
+          ls -l apps/ios/scripts/*.sh
+
       - name: Build iOS native dependencies (MiniRTC / OpenSSL / wire)
         env:
           CONFIGURATION: Release
