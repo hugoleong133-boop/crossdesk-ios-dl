@@ -2377,7 +2377,6 @@ final class UnlockManager: ObservableObject {
     }
 
     private func sendChars(_ characters: [Character], index: Int) {
-        guard let self else { return }
         if index >= characters.count {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
                 guard let self else { return }
