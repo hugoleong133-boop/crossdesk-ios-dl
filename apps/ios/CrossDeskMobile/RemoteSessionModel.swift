@@ -2,6 +2,7 @@ import AVFoundation
 import CoreImage
 import CoreVideo
 import Foundation
+import LocalAuthentication
 import Network
 import Security
 import UIKit
@@ -476,6 +477,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
 
     let bridge = CrossDeskRTCBridge()
     let fileBrowser = RemoteFileBrowser()
+    let unlock = UnlockManager()
     private let networkPath = NWPathMonitor()
     let pictureInPicture = RemotePictureInPicture()
     let announcements = AnnouncementInbox()
@@ -550,6 +552,8 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         RecentConnectionStore.removeLegacyThumbnails()
         bridge.delegate = self
         fileBrowser.send = { [weak bridge] data in bridge?.sendFileBrowserMessage(data) }
+        unlock.sendChord = { [weak self] keyCode, modifiers in self?.sendKeyChord(keyCode, modifiers: modifiers) }
+        unlock.sendStroke = { [weak self] keyCode in self?.sendKeyStroke(keyCode) }
         networkPath.pathUpdateHandler = { [weak self] path in
             guard path.status == .satisfied else { return }
             DispatchQueue.main.async { [weak self] in
@@ -798,6 +802,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         cancelPresenceProbe()
         activeHistory = history
         activeRemoteID = identifier
+        unlock.refresh(for: identifier)
         resolutionPreferenceKey = RemoteDisplayResolutionStore.key(host: configuration.host,
             port: configuration.signalPort, remoteID: identifier)
         activeDisplayName = ""
@@ -899,6 +904,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         transferProgress = 0
         receivedFileURL = nil
         fileBrowser.reset()
+        unlock.refresh(for: "")
         resetRemoteHostInfo()
         activeProfileKey = nil
         preferences = .global
@@ -2228,5 +2234,155 @@ final class RemoteQuickPathsModel: ObservableObject {
                 self.loading = false
             }
         }
+    }
+}
+
+// MARK: - Auto unlock (input the saved Windows sign-in password on the lock screen)
+//
+// The controlled PC's lock screen already accepts our keyboard events (manual
+// typing works), so "auto unlock" is: keep the Windows password encrypted in the
+// iOS Keychain per device, gate its use behind Face ID, then replay it as key
+// chords + Enter. No host change is required.
+final class UnlockManager: ObservableObject {
+    @Published private(set) var configured = false
+    @Published var faceID = true
+    @Published private(set) var status = ""
+
+    var remoteID = ""
+    var sendChord: ((UInt, [UInt]) -> Void)?
+    var sendStroke: ((UInt) -> Void)?
+
+    private let faceIDKeyPrefix = "crossdesk.mobile.unlock-faceid."
+
+    func refresh(for id: String) {
+        remoteID = id
+        status = ""
+        guard !id.isEmpty else { configured = false; return }
+        configured = UnlockStore.load(id) != nil
+        faceID = (UserDefaults.standard.object(forKey: faceIDKeyPrefix + id) as? Bool) ?? true
+    }
+
+    func save(_ password: String, faceID useFace: Bool) {
+        guard !remoteID.isEmpty else { return }
+        guard !password.isEmpty else {
+            status = NSLocalizedString("请输入 Windows 开机密码", comment: "")
+            return
+        }
+        if UnlockStore.save(password, remoteID) {
+            UserDefaults.standard.set(useFace, forKey: faceIDKeyPrefix + remoteID)
+            faceID = useFace
+            configured = true
+            status = NSLocalizedString("已保存解锁密码", comment: "")
+        } else {
+            status = NSLocalizedString("保存失败，请解锁设备后重试", comment: "")
+        }
+    }
+
+    func clear() {
+        guard !remoteID.isEmpty else { return }
+        UnlockStore.remove(remoteID)
+        UserDefaults.standard.removeObject(forKey: faceIDKeyPrefix + remoteID)
+        configured = false
+        status = NSLocalizedString("已清除解锁密码", comment: "")
+    }
+
+    func unlock() {
+        guard configured, !remoteID.isEmpty, let password = UnlockStore.load(remoteID) else {
+            status = NSLocalizedString("未设置解锁密码", comment: "")
+            return
+        }
+        guard faceID else { type(password); return }
+        let context = LAContext()
+        var error: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else {
+            // No Face ID/Touch ID enrolled: still let the user unlock by typing.
+            type(password)
+            return
+        }
+        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
+                               localizedReason: NSLocalizedString("使用面容ID解锁电脑", comment: "")) { [weak self] success, _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if success { self.type(password) }
+                else { self.status = NSLocalizedString("面容ID未通过", comment: "") }
+            }
+        }
+    }
+
+    private func type(_ password: String) {
+        status = NSLocalizedString("正在输入解锁密码…", comment: "")
+        for character in password {
+            if let (keyCode, shift) = Self.keyChord(character) {
+                sendChord?(keyCode, shift ? [0x10] : [])
+            }
+        }
+        sendStroke?(0x0D) // Enter
+        status = NSLocalizedString("已发送解锁密码", comment: "")
+    }
+
+    /// US-layout virtual-key mapping for the characters commonly used in a
+    /// Windows sign-in password. Returns (VK, needsShift).
+    static func keyChord(_ character: Character) -> (UInt, Bool)? {
+        guard let ascii = character.asciiValue else { return nil }
+        if character >= "a", character <= "z" { return (UInt(ascii) - 0x20, false) }
+        if character >= "A", character <= "Z" { return (UInt(ascii), true) }
+        if character >= "0", character <= "9" { return (UInt(ascii), false) }
+        let symbols: [Character: (UInt, Bool)] = [
+            " ": (0x20, false),
+            "-": (0xBD, false), "_": (0xBD, true),
+            "=": (0xBB, false), "+": (0xBB, true),
+            "[": (0xDB, false), "{": (0xDB, true),
+            "]": (0xDD, false), "}": (0xDD, true),
+            "\\": (0xDC, false), "|": (0xDC, true),
+            ";": (0xBA, false), ":": (0xBA, true),
+            "'": (0xDE, false), "\"": (0xDE, true),
+            ",": (0xBC, false), "<": (0xBC, true),
+            ".": (0xBE, false), ">": (0xBE, true),
+            "/": (0xBF, false), "?": (0xBF, true),
+            "`": (0xC0, false), "~": (0xC0, true),
+            "!": (0x31, true), "@": (0x32, true), "#": (0x33, true), "$": (0x34, true),
+            "%": (0x35, true), "^": (0x36, true), "&": (0x37, true), "*": (0x38, true),
+            "(": (0x39, true), ")": (0x30, true),
+        ]
+        return symbols[character]
+    }
+}
+
+/// Keychain storage for the per-device Windows sign-in password.
+private enum UnlockStore {
+    private static let service = "cn.crossdesk.mobile.unlock-password"
+
+    private static func query(_ remote: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: service,
+         kSecAttrAccount as String: "unlock:" + remote]
+    }
+
+    static func load(_ remote: String) -> String? {
+        var query = query(remote)
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    @discardableResult
+    static func save(_ password: String, _ remote: String) -> Bool {
+        let query = query(remote)
+        let value = [kSecValueData as String: Data(password.utf8)]
+        let status = SecItemUpdate(query as CFDictionary, value as CFDictionary)
+        if status != errSecItemNotFound { return status == errSecSuccess }
+        var attributes = query
+        attributes.merge(value) { _, new in new }
+        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        return SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess
+    }
+
+    @discardableResult
+    static func remove(_ remote: String) -> Bool {
+        let status = SecItemDelete(query(remote) as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
     }
 }

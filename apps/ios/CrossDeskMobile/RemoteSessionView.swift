@@ -77,6 +77,7 @@ struct RemoteSessionView: View {
     @State private var privacyControlFrames: [CGRect] = []
     @State private var showingFileImporter = false
     @State private var showingFileBrowser = false
+    @State private var showingUnlockSettings = false
     @State private var disconnectConfirmationVisible = false
     @State private var cursorPosition: CGPoint?
     @State private var statusMenuVisible = false
@@ -367,6 +368,9 @@ struct RemoteSessionView: View {
         .sheet(isPresented: $showingFileBrowser) {
             RemoteFileBrowserView(browser: session.fileBrowser)
         }
+        .sheet(isPresented: $showingUnlockSettings) {
+            AutoUnlockSettingsView(session: session)
+        }
         .fullScreenCover(isPresented: $shortcutManagerVisible, onDismiss: {
             if session.isConnected && scenePhase == .active && !session.privacyScreen.unlockNotice {
                 keyboardMode = .shortcuts
@@ -568,6 +572,11 @@ struct RemoteSessionView: View {
                                 statusMenuVisible = false
                                 keyboardInputVisible = false
                                 showingFileBrowser = true
+                            },
+                            chooseUnlockSettings: {
+                                statusMenuVisible = false
+                                keyboardInputVisible = false
+                                showingUnlockSettings = true
                             },
                             close: {
                                 withAnimation(.easeOut(duration: 0.14)) {
@@ -1518,6 +1527,7 @@ private struct FloatingSessionMenu: View {
     let showKeyboard: () -> Void
     let chooseFile: () -> Void
     let chooseDownload: () -> Void
+    let chooseUnlockSettings: () -> Void
     let close: () -> Void
     let disconnect: () -> Void
 
@@ -1536,6 +1546,7 @@ private struct FloatingSessionMenu: View {
          showKeyboard: @escaping () -> Void,
          chooseFile: @escaping () -> Void,
          chooseDownload: @escaping () -> Void,
+         chooseUnlockSettings: @escaping () -> Void,
          close: @escaping () -> Void,
          disconnect: @escaping () -> Void) {
         self.session = session
@@ -1548,6 +1559,7 @@ private struct FloatingSessionMenu: View {
         self.showKeyboard = showKeyboard
         self.chooseFile = chooseFile
         self.chooseDownload = chooseDownload
+        self.chooseUnlockSettings = chooseUnlockSettings
         self.close = close
         self.disconnect = disconnect
         // Render the first frame with real values instead of replacing empty
@@ -1727,6 +1739,14 @@ private struct FloatingSessionMenu: View {
                         FloatingControlButton(title: NSLocalizedString("从电脑下载", comment: ""),
                                               symbol: "arrow.down.circle", action: chooseDownload)
                     }
+                    if session.isConnected {
+                        FloatingControlButton(title: NSLocalizedString("自动解锁", comment: ""),
+                                              symbol: "faceid", action: chooseUnlockSettings)
+                    }
+                    if session.isConnected, session.unlock.configured {
+                        FloatingControlButton(title: NSLocalizedString("面容ID解锁", comment: ""),
+                                              symbol: "lock.open.fill", action: { session.unlock.unlock() })
+                    }
                     FloatingControlButton(title: NSLocalizedString("网络状态", comment: ""), symbol: "chart.bar.xaxis") {
                         endpointsExpanded = false
                         page = .networkStats
@@ -1765,6 +1785,9 @@ private struct FloatingSessionMenu: View {
                 }
                 if !session.clipboardStatus.isEmpty {
                     Text(session.clipboardStatus).font(.caption2).foregroundStyle(.secondary)
+                }
+                if !session.unlock.status.isEmpty {
+                    Text(session.unlock.status).font(.caption2).foregroundStyle(.secondary)
                 }
 
                 if !session.transferStatus.isEmpty {
@@ -2564,5 +2587,65 @@ private struct RemoteQuickPathsView: View {
             return "externaldrive.fill"
         }
         return "folder.fill"
+    }
+}
+
+// MARK: - Auto-unlock settings sheet
+
+struct AutoUnlockSettingsView: View {
+    @ObservedObject var session: RemoteSessionModel
+    @ObservedObject private var unlock: UnlockManager
+    @Environment(\.dismiss) private var dismiss
+    @State private var password = ""
+    @State private var faceID = true
+
+    init(session: RemoteSessionModel) {
+        self.session = session
+        _unlock = ObservedObject(wrappedValue: session.unlock)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    SecureField(NSLocalizedString("Windows 开机密码", comment: ""), text: $password)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .textContentType(.password)
+                    Toggle(NSLocalizedString("使用面容ID自动输入", comment: ""), isOn: $faceID)
+                } header: {
+                    Text(NSLocalizedString("自动解锁被控端", comment: ""))
+                } footer: {
+                    Text(NSLocalizedString("密码仅加密保存在本机 Keychain，用于在锁屏界面自动输入解锁，不会上传。仅支持英文、数字与常用符号组成的开机密码。", comment: ""))
+                }
+                Section {
+                    Button(NSLocalizedString("保存", comment: "")) {
+                        unlock.save(password, faceID: faceID)
+                        password = ""
+                        if unlock.configured { dismiss() }
+                    }
+                    .disabled(password.isEmpty)
+                    if unlock.configured {
+                        Button(role: .destructive) {
+                            unlock.clear()
+                            dismiss()
+                        } label: {
+                            Text(NSLocalizedString("清除已保存的密码", comment: ""))
+                        }
+                    }
+                }
+                if !unlock.status.isEmpty {
+                    Section { Text(unlock.status).font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+            .navigationTitle(NSLocalizedString("自动解锁", comment: ""))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(NSLocalizedString("关闭", comment: "")) { dismiss() }
+                }
+            }
+        }
+        .onAppear { faceID = unlock.faceID }
     }
 }
