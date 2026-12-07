@@ -1,0 +1,68 @@
+name: build-windows-portable
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/build-windows-portable.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 300
+    env:
+      XMAKE_MIN_VERSION: "3.1.1"
+      XMAKE_GLOBALDIR: D:\xmake_global
+      CROSSDESK_VERSION_ARG: "1.7.8"
+    steps:
+      - name: Checkout (submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Ensure minimum Xmake version
+        uses: ./.github/actions/ensure-xmake
+        with:
+          minimum-version: "3.1.1"
+
+      - name: Checkout AMD AMF SDK headers (x64)
+        uses: actions/checkout@v4
+        with:
+          repository: GPUOpen-LibrariesAndSDKs/AMF
+          ref: ba07d1b3c7c7ee0d846125cffc1d6d78a020c45a # v1.4.35
+          path: build/amf-sdk
+          sparse-checkout: amf/public/include
+          persist-credentials: false
+
+      - name: Build + package Windows portable ZIP
+        shell: pwsh
+        run: |
+          $ver = $env:CROSSDESK_VERSION_ARG
+          $amf = "$env:GITHUB_WORKSPACE\build\amf-sdk"
+          xmake repo -u
+          xmake f -v -p windows -a x64 -m release --CROSSDESK_VERSION=$ver --CROSSDESK_PORTABLE=true --USE_CUDA=false --AMD_AMF_SDK_DIR="$amf" -y
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          xmake b -vy crossdesk
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./apps/desktop/scripts/windows/pkg.ps1 -Version $ver -Arch x64 -Portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: crossdesk-win-x64-portable
+          path: apps/desktop/scripts/windows/crossdesk-win-x64-portable-*.zip
+          if-no-files-found: error
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-build-logs
+          path: build/**
+          if-no-files-found: ignore
