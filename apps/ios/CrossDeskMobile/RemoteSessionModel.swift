@@ -2367,19 +2367,31 @@ final class UnlockManager: ObservableObject {
 
     private func type(_ password: String) {
         status = NSLocalizedString("正在输入解锁密码…", comment: "")
-        // Face ID dismiss animation / remote focus can take a moment; give the
-        // controlled lock screen a beat before replaying keys, then send directly
-        // through the bridge (bypasses the local privacy/view-only key guards).
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-            guard let self else { return }
-            for character in password {
-                if let (keyCode, shift) = Self.keyChord(character) {
-                    self.sendChord?(keyCode, shift ? [0x10] : [])
-                }
+        let characters = Array(password)
+        // Give the Face ID sheet time to dismiss and the remote password field a
+        // moment to focus, then pace the keystrokes like a human so the secure
+        // desktop does not drop early keys. Sent through the bridge directly.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            self?.sendChars(characters, index: 0)
+        }
+    }
+
+    private func sendChars(_ characters: [Character], index: Int) {
+        guard let self else { return }
+        if index >= characters.count {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                guard let self else { return }
+                self.sendStroke?(0x0D) // Enter
+                self.status = NSLocalizedString("已发送解锁密码", comment: "")
+                self.onUnlocked?()
             }
-            self.sendStroke?(0x0D) // Enter
-            self.status = NSLocalizedString("已发送解锁密码", comment: "")
-            self.onUnlocked?()
+            return
+        }
+        if let (keyCode, shift) = Self.keyChord(characters[index]) {
+            sendChord?(keyCode, shift ? [0x10] : [])
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+            self?.sendChars(characters, index: index + 1)
         }
     }
 
