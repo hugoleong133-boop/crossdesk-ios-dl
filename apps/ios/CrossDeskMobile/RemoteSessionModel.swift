@@ -556,8 +556,13 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         RecentConnectionStore.removeLegacyThumbnails()
         bridge.delegate = self
         fileBrowser.send = { [weak bridge] data in bridge?.sendFileBrowserMessage(data) }
-        unlock.sendChord = { [weak self] keyCode, modifiers in self?.sendKeyChord(keyCode, modifiers: modifiers) }
-        unlock.sendStroke = { [weak self] keyCode in self?.sendKeyStroke(keyCode) }
+        unlock.sendChord = { [weak self] keyCode, modifiers in
+            guard let self else { return }
+            self.bridge.sendKeyChord(keyCode, modifiers: RemoteShortcut.modifierKeys.filter(modifiers.contains).map { NSNumber(value: $0) })
+        }
+        unlock.sendStroke = { [weak self] keyCode in
+            self?.bridge.sendKeyChord(keyCode, modifiers: [])
+        }
         unlock.onUnlocked = { [weak self] in
             DispatchQueue.main.async { self?.unlockBannerVisible = false }
         }
@@ -2362,14 +2367,20 @@ final class UnlockManager: ObservableObject {
 
     private func type(_ password: String) {
         status = NSLocalizedString("正在输入解锁密码…", comment: "")
-        for character in password {
-            if let (keyCode, shift) = Self.keyChord(character) {
-                sendChord?(keyCode, shift ? [0x10] : [])
+        // Face ID dismiss animation / remote focus can take a moment; give the
+        // controlled lock screen a beat before replaying keys, then send directly
+        // through the bridge (bypasses the local privacy/view-only key guards).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self else { return }
+            for character in password {
+                if let (keyCode, shift) = Self.keyChord(character) {
+                    self.sendChord?(keyCode, shift ? [0x10] : [])
+                }
             }
+            self.sendStroke?(0x0D) // Enter
+            self.status = NSLocalizedString("已发送解锁密码", comment: "")
+            self.onUnlocked?()
         }
-        sendStroke?(0x0D) // Enter
-        status = NSLocalizedString("已发送解锁密码", comment: "")
-        onUnlocked?()
     }
 
     /// US-layout virtual-key mapping for the characters commonly used in a

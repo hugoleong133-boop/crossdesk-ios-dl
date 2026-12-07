@@ -489,33 +489,20 @@ struct RemoteSessionView: View {
     private var unlockBannerOverlay: some View {
         VStack {
             Spacer()
-            HStack(spacing: 10) {
-                Button {
-                    session.unlock.unlock()
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "faceid").font(.system(size: 18, weight: .semibold))
-                        Text(NSLocalizedString("使用面容ID解锁电脑", comment: ""))
-                            .font(.system(size: 15, weight: .semibold))
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .background(Color(white: 0.25).opacity(0.92), in: Capsule())
+            Button {
+                session.unlock.unlock()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "faceid").font(.system(size: 18, weight: .semibold))
+                    Text(NSLocalizedString("使用面容ID解锁电脑", comment: ""))
+                        .font(.system(size: 15, weight: .semibold))
                 }
-                .buttonStyle(.plain)
-
-                Button {
-                    session.dismissUnlockBanner()
-                } label: {
-                    Image(systemName: "xmark").font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(Color(white: 0.25).opacity(0.92), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(NSLocalizedString("忽略", comment: ""))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(Color(white: 0.25).opacity(0.92), in: Capsule())
             }
+            .buttonStyle(.plain)
             .padding(.bottom, 96)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
