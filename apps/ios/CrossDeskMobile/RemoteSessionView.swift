@@ -365,7 +365,7 @@ struct RemoteSessionView: View {
             }
         }
         .sheet(isPresented: $showingFileBrowser) {
-            RemoteFileBrowserView(session: session)
+            RemoteFileBrowserView(browser: session.fileBrowser)
         }
         .fullScreenCover(isPresented: $shortcutManagerVisible, onDismiss: {
             if session.isConnected && scenePhase == .active && !session.privacyScreen.unlockNotice {
@@ -2300,155 +2300,269 @@ private struct RemoteIBeamShape: Shape {
 
 // MARK: - "Download from computer" browser sheet
 //
-// Mirrors the desktop file manager's remote pane: browse the controlled
-// computer's drives/folders, tick files, and pull them to the phone. Downloaded
-// bytes land in Documents/Received (see the bridge kFileStream handler), where
-// they can be shared from the bottom bar or the session menu.
+// Layout mirrors UU Remote's "从电脑下载文件到手机": quick-paths screen, then a
+// per-folder list with folder/file rows, checkbox multi-select, 全选 and a
+// download bar. Navigation is a manual path stack (back chevron pops one level,
+// X closes the sheet). The sheet observes only RemoteFileBrowser — never the
+// session — so 30 fps video frames cannot re-render (and swallow taps in) the list.
 struct RemoteFileBrowserView: View {
-    @ObservedObject var session: RemoteSessionModel
-    @ObservedObject private var browser: RemoteFileBrowser
+    @ObservedObject var browser: RemoteFileBrowser
     @Environment(\.dismiss) private var dismiss
-
-    init(session: RemoteSessionModel) {
-        self.session = session
-        _browser = ObservedObject(wrappedValue: session.fileBrowser)
-    }
+    @State private var stack: [String] = ["D:\\Data"]
 
     private var title: String {
-        if browser.currentPath == "@roots" { return NSLocalizedString("选择要下载的文件", comment: "") }
-        let trimmed = browser.currentPath.trimmingCharacters(in: CharacterSet(charactersIn: "\\/"))
-        let name = trimmed.split(whereSeparator: { $0 == "\\" || $0 == "/" }).last.map(String.init)
-        return (name?.isEmpty == false ? name! : NSLocalizedString("选择要下载的文件", comment: ""))
+        guard let top = stack.last else { return NSLocalizedString("选择要下载的文件", comment: "") }
+        return RemoteFileBrowser.displayName(top)
     }
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle(title)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(NSLocalizedString("关闭", comment: "")) { dismiss() }
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        Button(NSLocalizedString("主目录", comment: "")) { browser.load(path: "") }
-                    }
+        VStack(spacing: 0) {
+            headerBar
+            Divider()
+            Group {
+                if stack.isEmpty {
+                    RemoteQuickPathsView(browser: browser) { path in stack.append(path) }
+                } else if let top = stack.last {
+                    RemoteDirectoryListView(browser: browser, path: top) { path in stack.append(path) }
+                        .id(top)
                 }
+            }
+            Divider()
+            transferBar
         }
-        .task { if browser.entries.isEmpty && !browser.loading { browser.loadRoots() } }
-        .safeAreaInset(edge: .bottom) { bottomBar }
+        .background(Color(.systemBackground))
     }
 
-    @ViewBuilder private var content: some View {
-        if browser.loading && browser.entries.isEmpty {
-            ProgressView(NSLocalizedString("正在读取…", comment: ""))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let error = browser.errorMessage, browser.entries.isEmpty {
-            VStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.largeTitle).foregroundStyle(.secondary)
-                Text(error).multilineTextAlignment(.center).foregroundStyle(.secondary)
-                Button(NSLocalizedString("重试", comment: "")) {
-                    browser.load(path: browser.currentPath.isEmpty ? "@roots" : browser.currentPath)
+    private var headerBar: some View {
+        HStack(spacing: 14) {
+            if !stack.isEmpty {
+                Button {
+                    if !stack.isEmpty { stack.removeLast() }
+                } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold))
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(NSLocalizedString("返回上级", comment: ""))
             }
-            .padding()
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            List {
-                if browser.currentPath != "@roots", let parent = browser.parentPath {
-                    Button { browser.load(path: parent) } label: {
-                        Label(NSLocalizedString("返回上级", comment: ""), systemImage: "arrow.up")
-                    }
-                }
-                if browser.currentPath == "@roots" {
-                    Button { browser.load(path: "") } label: {
-                        Label(NSLocalizedString("主目录", comment: ""), systemImage: "house")
-                    }
-                }
-                ForEach(browser.entries) { entry in
-                    row(entry)
-                }
-            }
-            .listStyle(.plain)
-            .refreshable {
-                browser.load(path: browser.currentPath.isEmpty ? "@roots" : browser.currentPath)
-            }
-        }
-    }
-
-    @ViewBuilder private func row(_ entry: RemoteFileBrowser.Entry) -> some View {
-        if entry.isDirectory {
-            Button { browser.load(path: entry.path) } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "folder.fill").foregroundStyle(.blue)
-                    Text(entry.name).lineLimit(1)
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
-                }
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").font(.system(size: 18, weight: .semibold))
             }
             .buttonStyle(.plain)
-        } else {
-            let selected = browser.selection.contains(entry.path)
-            Button { browser.toggle(entry) } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "doc.fill").foregroundStyle(.secondary)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(entry.name).lineLimit(1)
-                        if entry.size > 0 {
-                            Text(Self.sizeText(entry.size)).font(.caption2).foregroundStyle(.secondary)
+            .accessibilityLabel(NSLocalizedString("关闭", comment: ""))
+            Spacer(minLength: 6)
+            Text(title).font(.headline).lineLimit(1)
+            Spacer(minLength: 6)
+            // Balance the leading buttons so the title stays centered.
+            Color.clear.frame(width: 22, height: 1)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+
+    @ViewBuilder private var transferBar: some View {
+        if !browser.transferStatus.isEmpty {
+            HStack(spacing: 8) {
+                Text(browser.transferStatus).font(.caption).lineLimit(1)
+                Spacer(minLength: 0)
+                if browser.transferProgress > 0 && browser.transferProgress < 1 {
+                    ProgressView(value: browser.transferProgress).frame(width: 70)
+                }
+                if let url = browser.receivedFileURL {
+                    ShareLink(item: url) { Image(systemName: "square.and.arrow.up") }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+    }
+}
+
+private struct RemoteDirectoryListView: View {
+    let browser: RemoteFileBrowser
+    let path: String
+    let onOpen: (String) -> Void
+    @StateObject private var model: RemoteDirectoryModel
+
+    init(browser: RemoteFileBrowser, path: String, onOpen: @escaping (String) -> Void) {
+        self.browser = browser
+        self.path = path
+        self.onOpen = onOpen
+        _model = StateObject(wrappedValue: RemoteDirectoryModel(path: path, service: browser))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if model.loading && model.entries.isEmpty {
+                ProgressView(NSLocalizedString("正在读取…", comment: ""))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let error = model.errorMessage, model.entries.isEmpty {
+                errorView(error)
+            } else if model.entries.isEmpty {
+                Text(NSLocalizedString("此文件夹为空", comment: ""))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    ForEach(model.entries) { entry in
+                        if entry.isDirectory {
+                            Button { onOpen(entry.path) } label: { directoryRow(entry) }
+                                .buttonStyle(.plain)
+                        } else {
+                            Button { model.toggle(entry) } label: {
+                                fileRow(entry, selected: model.selection.contains(entry.path))
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
-                    Spacer()
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(selected ? Color.accentColor : Color.secondary)
                 }
+                .listStyle(.plain)
+                .refreshable { model.reload() }
             }
-            .buttonStyle(.plain)
+            actionBar
         }
+        .onAppear { model.startIfNeeded() }
     }
 
-    private var bottomBar: some View {
-        VStack(spacing: 8) {
-            if !session.transferStatus.isEmpty {
-                HStack(spacing: 8) {
-                    Text(session.transferStatus).font(.caption).lineLimit(1)
-                    Spacer(minLength: 0)
-                    if session.transferProgress > 0 && session.transferProgress < 1 {
-                        ProgressView(value: session.transferProgress).frame(width: 70)
+    private func directoryRow(_ entry: RemoteFileBrowser.Entry) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "folder.fill")
+                .font(.system(size: 22)).foregroundStyle(Color.blue)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.name).font(.body).lineLimit(1)
+                if !entry.modified.isEmpty {
+                    Text(entry.modified).font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+        }
+        .contentShape(Rectangle())
+        .padding(.vertical, 4)
+    }
+
+    private func fileRow(_ entry: RemoteFileBrowser.Entry, selected: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "doc.fill")
+                .font(.system(size: 20)).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.name).font(.body).lineLimit(1)
+                HStack(spacing: 6) {
+                    if !entry.modified.isEmpty {
+                        Text(entry.modified).font(.caption2).foregroundStyle(.secondary)
                     }
-                    if let file = session.receivedFileURL {
-                        ShareLink(item: file) { Image(systemName: "square.and.arrow.up") }
+                    if entry.size > 0 {
+                        Text(Self.sizeText(entry.size)).font(.caption2).foregroundStyle(.secondary)
                     }
                 }
-            } else if !browser.downloadStatus.isEmpty {
-                Text(browser.downloadStatus)
-                    .font(.caption).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            HStack(spacing: 12) {
-                Button(NSLocalizedString("全选", comment: "")) { browser.selectAllFiles() }
-                    .disabled(browser.entries.allSatisfy { $0.isDirectory })
-                Spacer()
-                Button {
-                    browser.downloadSelected()
-                } label: {
-                    Label(String(format: NSLocalizedString("下载所选（%1$@）", comment: ""),
-                                 String(describing: browser.selectedFileCount)),
-                          systemImage: "arrow.down.circle.fill")
-                        .font(.body.weight(.semibold))
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(browser.selectedFileCount == 0)
+            Spacer()
+            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 22))
+                .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+        }
+        .contentShape(Rectangle())
+        .padding(.vertical, 4)
+    }
+
+    private var actionBar: some View {
+        HStack(spacing: 12) {
+            Button(NSLocalizedString("全选", comment: "")) {
+                let all = Set(model.entries.filter { !$0.isDirectory }.map { $0.path })
+                if !all.isEmpty && model.selection == all { model.clearSelection() }
+                else { model.selectAllFiles() }
             }
+            .disabled(!model.hasFiles)
+
+            Text(String(format: NSLocalizedString("已选 %1$@", comment: ""),
+                        String(describing: model.selectedPaths.count)))
+                .font(.caption).foregroundStyle(.secondary)
+
+            Spacer()
+
+            Button {
+                browser.download(paths: model.selectedPaths)
+                model.clearSelection()
+            } label: {
+                Label(String(format: NSLocalizedString("下载（%1$@）", comment: ""),
+                             String(describing: model.selectedPaths.count)),
+                      systemImage: "arrow.down.circle.fill")
+                    .font(.body.weight(.semibold))
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(model.selectedPaths.isEmpty)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    private func errorView(_ error: String) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.largeTitle).foregroundStyle(.secondary)
+            Text(error).multilineTextAlignment(.center).foregroundStyle(.secondary)
+            Button(NSLocalizedString("重试", comment: "")) { model.reload() }
         }
         .padding()
-        .background(.regularMaterial)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private static func sizeText(_ bytes: UInt64) -> String {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
         return formatter.string(fromByteCount: Int64(bytes))
+    }
+}
+
+private struct RemoteQuickPathsView: View {
+    let browser: RemoteFileBrowser
+    let onOpen: (String) -> Void
+    @StateObject private var model: RemoteQuickPathsModel
+
+    init(browser: RemoteFileBrowser, onOpen: @escaping (String) -> Void) {
+        self.browser = browser
+        self.onOpen = onOpen
+        _model = StateObject(wrappedValue: RemoteQuickPathsModel(service: browser))
+    }
+
+    var body: some View {
+        Group {
+            if model.loading && model.items.isEmpty {
+                ProgressView(NSLocalizedString("正在读取…", comment: ""))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    Section {
+                        ForEach(model.items) { item in
+                            Button { onOpen(item.path) } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: Self.icon(item))
+                                        .font(.system(size: 20)).foregroundStyle(Color.blue)
+                                    Text(item.name).font(.body)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                                }
+                                .contentShape(Rectangle())
+                                .padding(.vertical, 4)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    } header: {
+                        Text(NSLocalizedString("快捷路径", comment: ""))
+                    }
+                }
+                .listStyle(.plain)
+            }
+        }
+        .onAppear { model.startIfNeeded() }
+    }
+
+    private static func icon(_ item: RemoteQuickPathsModel.Item) -> String {
+        let name = item.name
+        if name.hasPrefix("OS (") || name.hasPrefix("DATA (") || name.hasPrefix("磁盘") {
+            return "externaldrive.fill"
+        }
+        return "folder.fill"
     }
 }

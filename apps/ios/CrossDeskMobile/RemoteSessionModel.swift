@@ -1847,11 +1847,15 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         if progress < 0 {
             transferStatus = String(format: NSLocalizedString("%1$@ 传输失败", comment: ""), String(describing: fileName))
             transferProgress = 0
+            fileBrowser.transferStatus = transferStatus
+            fileBrowser.transferProgress = 0
             return
         }
         transferProgress = progress
         let percent = Int((progress * 100).rounded())
         transferStatus = "\(NSLocalizedString(sending ? "发送" : "接收", comment: "")) \(fileName) · \(percent)%"
+        fileBrowser.transferStatus = transferStatus
+        fileBrowser.transferProgress = progress
     }
 
     func rtcBridge(_ bridge: CrossDeskRTCBridge, didReceiveFileAt fileURL: URL) {
@@ -1859,11 +1863,14 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         receivedFileURL = fileURL
         transferStatus = String(format: NSLocalizedString("已接收 %1$@", comment: ""), String(describing: fileURL.lastPathComponent))
         transferProgress = 1
+        fileBrowser.receivedFileURL = fileURL
+        fileBrowser.transferStatus = transferStatus
+        fileBrowser.transferProgress = 1
     }
 
     func rtcBridge(_ bridge: CrossDeskRTCBridge, didReceiveFileBrowserMessage message: Data) {
         guard hasNetworkConsent, isConnected else { return }
-        fileBrowser.receive(message)
+        fileBrowser.handle(message)
     }
 
     func rtcBridge(_ bridge: CrossDeskRTCBridge,
@@ -1918,31 +1925,29 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
 
 // MARK: - Remote file browser (download from the controlled computer)
 //
-// Speaks the desktop host's `file_browser` control-stream protocol (the same
-// one the desktop file manager uses) so the phone can browse the controlled
-// computer's disks and pull selected files to itself. File bytes arrive on the
-// existing kFileStream receive path and land in Documents/Received.
+// Speaks the desktop host's `file_browser` control-stream protocol. This type is
+// a stateless-ish service: it sends list/copy requests and routes replies back
+// to the waiting caller. It also carries the download transfer status so the
+// browser UI can observe it WITHOUT observing RemoteSessionModel (whose 30 fps
+// video frames would otherwise re-render the list continuously and swallow taps).
 final class RemoteFileBrowser: ObservableObject {
     struct Entry: Identifiable {
         let name: String
         let isDirectory: Bool
         let size: UInt64
+        let modified: String
         let path: String
         var id: String { path }
     }
 
     enum BrowserError: Error { case remote(String), malformed }
 
-    @Published private(set) var entries: [Entry] = []
-    @Published private(set) var currentPath = ""
-    @Published private(set) var parentPath: String?
-    @Published private(set) var loading = false
-    @Published private(set) var errorMessage: String?
-    @Published private(set) var downloadStatus = ""
-    @Published var selection: Set<String> = []
-
     /// Sends one JSON request/reply over the reliable control stream.
     var send: ((Data) -> Void)?
+
+    @Published var transferStatus = ""
+    @Published var transferProgress = 0.0
+    @Published var receivedFileURL: URL?
 
     private var nextID: UInt32 = 0
     private var pending: [UInt32: (Result<[String: Any], BrowserError>) -> Void] = [:]
@@ -1954,46 +1959,23 @@ final class RemoteFileBrowser: ObservableObject {
     }
 
     func reset() {
-        entries = []
-        currentPath = ""
-        parentPath = nil
-        loading = false
-        errorMessage = nil
-        downloadStatus = ""
-        selection = []
         pending.removeAll()
+        transferStatus = ""
+        transferProgress = 0
+        receivedFileURL = nil
+        nextID = 0
     }
 
-    func loadRoots() { load(path: "@roots") }
-
-    func load(path: String) {
-        loading = true
-        errorMessage = nil
-        selection = []
-        fetchPage(path: path, cursor: "", accumulated: [], resolvedPath: nil) { [weak self] result in
-            guard let self else { return }
-            self.loading = false
-            switch result {
-            case let .success(page):
-                self.currentPath = page.path
-                self.parentPath = page.path == "@roots" ? nil : page.parent
-                self.entries = page.entries.compactMap { Self.entry(from: $0, base: page.path) }
-            case let .failure(error):
-                self.errorMessage = Self.describe(error)
-            }
-        }
-    }
-
-    private func fetchPage(path: String, cursor: String, accumulated: [[String: Any]],
-                           resolvedPath: String?,
-                           completion: @escaping (Result<(entries: [[String: Any]], parent: String?, path: String), BrowserError>) -> Void) {
+    /// Fetch a single page of a directory listing. The caller chains `next`.
+    func listPage(path: String, cursor: String,
+                  completion: @escaping (Result<(entries: [[String: Any]], next: String, parent: String, path: String), BrowserError>) -> Void) {
         let id = allocateID()
         var message: [String: Any] = [
             "type": "file_browser", "version": 1, "op": "list",
             "id": Int(id), "path": path, "pagination": 1,
         ]
         if !cursor.isEmpty { message["cursor"] = cursor }
-        pending[id] = { [weak self] result in
+        pending[id] = { result in
             switch result {
             case let .failure(error):
                 completion(.failure(error))
@@ -2003,16 +1985,11 @@ final class RemoteFileBrowser: ObservableObject {
                     completion(.failure(.remote(reply["error"] as? String ?? "list_failed")))
                     return
                 }
-                let pageEntries = reply["entries"] as? [[String: Any]] ?? []
-                let merged = accumulated + pageEntries
-                let pagePath = resolvedPath ?? (reply["path"] as? String) ?? path
-                let pageParent = reply["parent"] as? String
-                if let next = reply["next"] as? String, !next.isEmpty {
-                    self?.fetchPage(path: path, cursor: next, accumulated: merged,
-                                    resolvedPath: pagePath, completion: completion)
-                } else {
-                    completion(.success((entries: merged, parent: pageParent, path: pagePath)))
-                }
+                completion(.success((
+                    entries: reply["entries"] as? [[String: Any]] ?? [],
+                    next: (reply["next"] as? String) ?? "",
+                    parent: (reply["parent"] as? String) ?? "",
+                    path: (reply["path"] as? String) ?? path)))
             }
         }
         guard let data = try? JSONSerialization.data(withJSONObject: message) else {
@@ -2023,8 +2000,24 @@ final class RemoteFileBrowser: ObservableObject {
         send?(data)
     }
 
-    /// Entry point for every `file_browser` message the bridge forwards.
-    func receive(_ data: Data) {
+    func download(paths: [String]) {
+        guard !paths.isEmpty else { return }
+        let id = allocateID()
+        let transferID = UUID().uuidString
+        let message: [String: Any] = [
+            "type": "file_browser", "version": 1, "op": "copy", "id": Int(id),
+            "paths": paths, "destination": "D:\\Data",
+            "transfer_id": transferID, "file_results": true,
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: message) else { return }
+        send?(data)
+        transferStatus = String(format: NSLocalizedString("正在下载 %1$@ 个文件…", comment: ""),
+                                String(describing: paths.count))
+        transferProgress = 0.001
+    }
+
+    /// Route every incoming `file_browser` message the bridge forwards.
+    func handle(_ data: Data) {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
         let op = object["op"] as? String ?? ""
         switch op {
@@ -2033,14 +2026,12 @@ final class RemoteFileBrowser: ObservableObject {
                   let completion = pending.removeValue(forKey: raw.uint32Value) else { return }
             completion(.success(object))
         case "prepare":
-            // The host asks us to accept a batch of files; we always do (bytes
-            // land in Documents/Received), so acknowledge and let it stream.
             if let raw = object["id"] as? NSNumber { reply(ok: true, to: raw.uint32Value) }
         case "notice":
             if let message = object["message"] as? String, message == "queued" {
-                downloadStatus = NSLocalizedString("已加入下载队列", comment: "")
+                transferStatus = NSLocalizedString("已加入下载队列", comment: "")
             } else if object["ok"] as? Bool == false {
-                downloadStatus = NSLocalizedString("下载失败", comment: "")
+                transferStatus = NSLocalizedString("下载失败", comment: "")
             }
         default:
             break
@@ -2055,45 +2046,6 @@ final class RemoteFileBrowser: ObservableObject {
         if let data = try? JSONSerialization.data(withJSONObject: message) { send?(data) }
     }
 
-    func toggle(_ entry: Entry) {
-        if selection.contains(entry.path) { selection.remove(entry.path) }
-        else { selection.insert(entry.path) }
-    }
-
-    func selectAllFiles() {
-        selection = Set(entries.filter { !$0.isDirectory }.map { $0.path })
-    }
-
-    func clearSelection() { selection = [] }
-
-    var selectedFileCount: Int { selection.count }
-
-    func downloadSelected() {
-        let files = entries.filter { !$0.isDirectory && selection.contains($0.path) }.map { $0.path }
-        guard !files.isEmpty else { return }
-        let id = allocateID()
-        let transferID = UUID().uuidString
-        let message: [String: Any] = [
-            "type": "file_browser", "version": 1, "op": "copy", "id": Int(id),
-            "paths": files, "destination": "CrossDeskMobile",
-            "transfer_id": transferID, "file_results": true,
-        ]
-        guard let data = try? JSONSerialization.data(withJSONObject: message) else { return }
-        send?(data)
-        downloadStatus = String(format: NSLocalizedString("正在下载 %1$@ 个文件…", comment: ""), String(describing: files.count))
-        selection = []
-    }
-
-    private static func entry(from dictionary: [String: Any], base: String) -> Entry? {
-        guard let name = dictionary["name"] as? String, !name.isEmpty else { return nil }
-        let isDirectory = (dictionary["directory"] as? Bool) ?? false
-        let size = (dictionary["size"] as? NSNumber)?.uint64Value ?? 0
-        if let explicit = dictionary["path"] as? String, !explicit.isEmpty {
-            return Entry(name: name, isDirectory: isDirectory, size: size, path: explicit)
-        }
-        return Entry(name: name, isDirectory: isDirectory, size: size, path: join(base, name))
-    }
-
     static func join(_ base: String, _ name: String) -> String {
         if base.isEmpty { return name }
         let windows = base.contains("\\") ||
@@ -2102,17 +2054,179 @@ final class RemoteFileBrowser: ObservableObject {
         return base + (windows ? "\\" : "/") + name
     }
 
-    private static func describe(_ error: BrowserError) -> String {
+    static func displayName(_ path: String) -> String {
+        if path == "@roots" { return NSLocalizedString("选择要下载的文件", comment: "") }
+        let trimmed = (path.hasSuffix("\\") || path.hasSuffix("/")) ? String(path.dropLast()) : path
+        if trimmed.count == 2, trimmed.hasSuffix(":") {
+            let letter = trimmed.prefix(1).uppercased()
+            if letter == "C" { return "OS (C:)" }
+            if letter == "D" { return "DATA (D:)" }
+            return "磁盘 (\(letter):)"
+        }
+        let comps = path.split(whereSeparator: { $0 == "\\" || $0 == "/" })
+        return comps.last.map(String.init) ?? path
+    }
+
+    static func describe(_ error: BrowserError) -> String {
         switch error {
         case let .remote(code):
             switch code {
             case "directory_unavailable": return NSLocalizedString("无法访问该目录", comment: "")
-            case "browser_not_open": return NSLocalizedString("电脑端未允许浏览", comment: "")
+            case "browser_not_open": return NSLocalizedString("电脑端未允许浏览，请升级桌面端后重连", comment: "")
             case "listing_expired": return NSLocalizedString("目录已过期，请重试", comment: "")
-            default: return String(format: NSLocalizedString("无法读取目录（%1$@）", comment: ""), String(describing: code))
+            case "busy": return NSLocalizedString("目录太大，请稍后重试", comment: "")
+            default: return String(format: NSLocalizedString("读取失败（%1$@）", comment: ""), String(describing: code))
             }
         case .malformed:
             return NSLocalizedString("响应格式错误", comment: "")
+        }
+    }
+}
+
+/// One directory level's listing + selection. Owned by a single directory screen,
+/// so navigation never races against another level's in-flight listing.
+final class RemoteDirectoryModel: ObservableObject {
+    @Published private(set) var entries: [RemoteFileBrowser.Entry] = []
+    @Published private(set) var loading = false
+    @Published private(set) var errorMessage: String?
+    @Published private(set) var parentPath = ""
+    @Published private(set) var resolvedPath = ""
+    @Published var selection: Set<String> = []
+
+    private let service: RemoteFileBrowser
+    private let path: String
+    private var generation: UInt64 = 0
+    private var started = false
+
+    init(path: String, service: RemoteFileBrowser) {
+        self.path = path
+        self.service = service
+    }
+
+    func startIfNeeded() {
+        guard !started else { return }
+        started = true
+        reload()
+    }
+
+    func reload() {
+        generation &+= 1
+        let gen = generation
+        loading = true
+        errorMessage = nil
+        selection = []
+        entries = []
+        fetch(cursor: "", accumulated: [], generation: gen)
+    }
+
+    private func fetch(cursor: String, accumulated: [[String: Any]], generation gen: UInt64) {
+        service.listPage(path: path, cursor: cursor) { [weak self] result in
+            guard let self, self.generation == gen else { return }
+            switch result {
+            case let .failure(error):
+                self.loading = false
+                self.errorMessage = RemoteFileBrowser.describe(error)
+            case let .success(page):
+                let merged = accumulated + page.entries
+                if !page.next.isEmpty {
+                    self.fetch(cursor: page.next, accumulated: merged, generation: gen)
+                } else {
+                    self.resolvedPath = page.path
+                    self.parentPath = page.parent
+                    self.entries = merged.compactMap { Self.entry(from: $0, base: page.path) }
+                    self.loading = false
+                }
+            }
+        }
+    }
+
+    func toggle(_ entry: RemoteFileBrowser.Entry) {
+        if selection.contains(entry.path) { selection.remove(entry.path) }
+        else { selection.insert(entry.path) }
+    }
+
+    func selectAllFiles() { selection = Set(entries.filter { !$0.isDirectory }.map { $0.path }) }
+    func clearSelection() { selection = [] }
+    var hasFiles: Bool { entries.contains { !$0.isDirectory } }
+    var selectedPaths: [String] {
+        entries.filter { !$0.isDirectory && selection.contains($0.path) }.map { $0.path }
+    }
+
+    static func entry(from dictionary: [String: Any], base: String) -> RemoteFileBrowser.Entry? {
+        guard let name = dictionary["name"] as? String, !name.isEmpty else { return nil }
+        let isDirectory = (dictionary["directory"] as? Bool) ?? false
+        let size = (dictionary["size"] as? NSNumber)?.uint64Value ?? 0
+        let modified = (dictionary["modified"] as? String) ?? ""
+        let explicit = dictionary["path"] as? String
+        let path: String
+        if let explicit, !explicit.isEmpty { path = explicit }
+        else { path = RemoteFileBrowser.join(base, name) }
+        return RemoteFileBrowser.Entry(name: name, isDirectory: isDirectory,
+                                       size: size, modified: modified, path: path)
+    }
+}
+
+/// Quick paths: drives (C:, D:, …) plus common user folders, like UU Remote.
+final class RemoteQuickPathsModel: ObservableObject {
+    struct Item: Identifiable {
+        let name: String
+        let isDirectory: Bool
+        let path: String
+        var id: String { path }
+    }
+
+    @Published private(set) var items: [Item] = []
+    @Published private(set) var loading = false
+    @Published private(set) var errorMessage: String?
+
+    private let service: RemoteFileBrowser
+    private var started = false
+
+    init(service: RemoteFileBrowser) { self.service = service }
+
+    func startIfNeeded() {
+        guard !started else { return }
+        started = true
+        load()
+    }
+
+    func load() {
+        loading = true
+        errorMessage = nil
+        service.listPage(path: "@roots", cursor: "") { [weak self] rootsResult in
+            guard let self else { return }
+            var result: [Item] = []
+            if case let .success(page) = rootsResult {
+                for entry in page.entries {
+                    guard let name = entry["name"] as? String, !name.isEmpty else { continue }
+                    let path = (entry["path"] as? String) ?? name
+                    result.append(Item(name: RemoteFileBrowser.displayName(path), isDirectory: true, path: path))
+                }
+            } else if case let .failure(error) = rootsResult {
+                self.errorMessage = RemoteFileBrowser.describe(error)
+            }
+            // Common user folders, resolved from the home directory.
+            self.service.listPage(path: "", cursor: "") { [weak self] homeResult in
+                guard let self else { return }
+                var withShortcuts = result
+                if case let .success(homePage) = homeResult, !homePage.path.isEmpty {
+                    let home = homePage.path
+                    let shortcuts: [(String, String)] = [
+                        ("文档", "Documents"), ("图片", "Pictures"), ("视频", "Videos"),
+                        ("音乐", "Music"), ("下载", "Downloads"),
+                    ]
+                    for (label, sub) in shortcuts {
+                        withShortcuts.append(Item(name: label, isDirectory: true,
+                                                  path: RemoteFileBrowser.join(home, sub)))
+                    }
+                }
+                // The requested default landing folder.
+                if !withShortcuts.contains(where: { $0.path == "D:\\Data" }) {
+                    withShortcuts.append(Item(name: "Data", isDirectory: true, path: "D:\\Data"))
+                }
+                self.items = withShortcuts
+                self.loading = false
+            }
         }
     }
 }
