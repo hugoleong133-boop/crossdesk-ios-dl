@@ -1110,12 +1110,14 @@ int ScreenCapturerWin::SetSuperScreen(bool enable, int width, int height) {
     super_screen_mode_.width = width > 0 ? width : 1920;
     super_screen_mode_.height = height > 0 ? height : 1080;
     super_screen_.store(true, std::memory_order_release);
+    virtual_display_.SetAllowPhysicalPresent(true);
     BeginVirtualDisplayProvisioning();
     LOG_INFO("Windows capturer: super screen requested {}x{}",
              super_screen_mode_.width, super_screen_mode_.height);
     return 0;
   }
   super_screen_.store(false, std::memory_order_release);
+  virtual_display_.SetAllowPhysicalPresent(false);
   // Move capture back to the primary physical display before unplugging the
   // virtual monitor, then drop it.
   SwitchTo(0);
@@ -1494,8 +1496,9 @@ void ScreenCapturerWin::CheckDisplayPresence(ULONGLONG now) {
       physical_binding_changed = !replacement_display_name_.empty() &&
           replacement_display_name_ != GetDisplayLabel(physical_device);
     }
-    if (physical_present && (owns_display || physical_binding_changed ||
-                             physical_mode_recovery_pending_)) {
+    if (physical_present && !super_screen_.load(std::memory_order_relaxed) &&
+        (owns_display || physical_binding_changed ||
+         physical_mode_recovery_pending_)) {
       // Debounce a hotplug before removing the fallback that is still carrying
       // the stream. This runs on the management thread, never a frame callback.
       if (physical_display_since_ == 0) physical_display_since_ = now;
@@ -1567,6 +1570,9 @@ void ScreenCapturerWin::RestorePhysicalDisplayMode() {
 }
 
 void ScreenCapturerWin::RestorePhysicalDisplay() {
+  // A controller-requested super screen keeps the virtual monitor even though a
+  // physical display is present; do not auto-restore physical while active.
+  if (super_screen_.load(std::memory_order_relaxed)) return;
   JoinVirtualDisplayThread();
   if (!running_.load(std::memory_order_relaxed)) return;
   LOG_INFO("Windows capturer: physical monitor returned; restoring physical capture");

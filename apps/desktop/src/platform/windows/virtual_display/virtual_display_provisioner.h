@@ -32,6 +32,11 @@ class VirtualDisplayProvisioner {
   // Owner calls this before launching an Acquire worker. Clearing cancellation
   // inside the worker would lose a Stop() racing with thread startup.
   void PrepareAcquire() { cancel_.store(false, std::memory_order_relaxed); }
+  // Super screen: allow applying the requested mode even when a physical
+  // display is present (a normal headless Acquire keeps the conservative check).
+  void SetAllowPhysicalPresent(bool enabled) {
+    allow_physical_present_.store(enabled, std::memory_order_relaxed);
+  }
   void Release();
   bool active() const { return active_.load(std::memory_order_relaxed); }
   // True when Release() has something to undo. Read on the owner's thread
@@ -53,6 +58,7 @@ class VirtualDisplayProvisioner {
   // Acquire/Release run on the owner's provisioning worker; active() and
   // RequestCancel() are used from other threads.
   std::atomic<bool> active_{false};
+  std::atomic<bool> allow_physical_present_{false};
   std::atomic<bool> cancel_{false};
   bool via_helper_ = false;
   // A cancelled helper plug still completes in the helper; Release() undoes it.

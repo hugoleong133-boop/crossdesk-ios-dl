@@ -623,7 +623,8 @@ bool ChooseUsbmmiddDisplayMode(const std::wstring& device,
 }
 
 bool ApplyUsbmmiddDisplayMode(VirtualDisplayMode requested,
-                              std::string* error) {
+                              std::string* error,
+                              bool allow_physical_present) {
   std::wstring device;
   for (const auto& adapter : EnumerateUsbmmiddAdapters()) {
     if (adapter.attached_to_desktop) {
@@ -638,7 +639,7 @@ bool ApplyUsbmmiddDisplayMode(VirtualDisplayMode requested,
   // Recheck immediately before changing a mode: a physical monitor can return
   // while the driver is being installed/plugged. A cloned topology could resize
   // that monitor too; the capture owner will retire its fallback instead.
-  if (ValidDisplayMode(QueryAttachedPhysicalDisplayMode())) {
+  if (!allow_physical_present && ValidDisplayMode(QueryAttachedPhysicalDisplayMode())) {
     SetError(error, "physical_display_present");
     return false;
   }
@@ -674,7 +675,8 @@ bool ApplyUsbmmiddDisplayMode(VirtualDisplayMode requested,
 }
 
 bool ProvisionUsbmmiddDisplay(VirtualDisplayMode mode, int* plugged,
-                              std::string* error) {
+                              std::string* error,
+                              bool allow_physical_present) {
   if (plugged != nullptr) *plugged = 0;
   const UsbmmiddPackage package = LocateUsbmmiddPackage();
   if (!package.Available()) {
@@ -687,7 +689,7 @@ bool ProvisionUsbmmiddDisplay(VirtualDisplayMode mode, int* plugged,
     if (plugged != nullptr) *plugged = 1;
   }
   std::string mode_error;
-  if (!ApplyUsbmmiddDisplayMode(mode, &mode_error)) {
+  if (!ApplyUsbmmiddDisplayMode(mode, &mode_error, allow_physical_present)) {
     LOG_WARN("usbmmidd: keeping the driver default mode, error={}", mode_error);
   }
   return true;

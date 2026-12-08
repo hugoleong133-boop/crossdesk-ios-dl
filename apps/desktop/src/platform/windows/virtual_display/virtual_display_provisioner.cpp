@@ -190,7 +190,9 @@ bool VirtualDisplayProvisioner::AcquireLocally(VirtualDisplayMode mode,
     *error = "usbmmidd_package_missing";
     return false;
   }
-  return ProvisionUsbmmiddDisplay(mode, &plugged_locally_, error);
+  return ProvisionUsbmmiddDisplay(
+      mode, &plugged_locally_, error,
+      allow_physical_present_.load(std::memory_order_relaxed));
 }
 
 bool VirtualDisplayProvisioner::Acquire(VirtualDisplayMode mode,
@@ -202,7 +204,9 @@ bool VirtualDisplayProvisioner::Acquire(VirtualDisplayMode mode,
     return false;
   }
   if (active_.load(std::memory_order_relaxed)) {
-    if (CountUsbmmiddMonitors() > 0) return ApplyUsbmmiddDisplayMode(mode, error);
+    if (CountUsbmmiddMonitors() > 0)
+      return ApplyUsbmmiddDisplayMode(
+          mode, error, allow_physical_present_.load(std::memory_order_relaxed));
     // Windows can remove a boot-time target while restoring display topology.
     // The old ownership count no longer describes any attached monitor.
     LOG_WARN("Virtual display target disappeared; recreating it");
