@@ -1111,6 +1111,18 @@ int ScreenCapturerWin::SetSuperScreen(bool enable, int width, int height) {
     super_screen_mode_.height = height > 0 ? height : 1080;
     super_screen_.store(true, std::memory_order_release);
     virtual_display_.SetAllowPhysicalPresent(true);
+    // Clear any usbmmidd monitor left over from a previous super-screen cycle so
+    // the new plug starts from a known-good state (avoids monitor_not_attached on
+    // the second toggle).
+    if (!virtual_display_.active()) {
+      const int leftover = CountUsbmmiddMonitors();
+      if (leftover > 0) {
+        std::string cleanup_error;
+        ReleaseUsbmmiddDisplays(leftover, &cleanup_error);
+        LOG_INFO("Windows capturer: cleared {} leftover usbmmidd monitor(s)",
+                 leftover);
+      }
+    }
     BeginVirtualDisplayProvisioning();
     LOG_INFO("Windows capturer: super screen requested {}x{}",
              super_screen_mode_.width, super_screen_mode_.height);
