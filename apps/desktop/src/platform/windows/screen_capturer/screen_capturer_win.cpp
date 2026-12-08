@@ -1120,13 +1120,6 @@ int ScreenCapturerWin::SetMergedScreen(bool enable) {
   if (merged_screen_.load(std::memory_order_relaxed) == enable) return 0;
   merged_screen_.store(enable, std::memory_order_relaxed);
   force_gdi_ = enable;
-  // Remove any leftover usbmmidd virtual monitor (from earlier super-screen
-  // attempts) so the merged full-desktop rect only covers the physical screens.
-  if (enable) {
-    std::string cleanup_error;
-    const int leftover = CountUsbmmiddMonitors();
-    if (leftover > 0) ReleaseUsbmmiddDisplays(leftover, &cleanup_error);
-  }
   g_merged_capture_enabled.store(enable, std::memory_order_relaxed);
   if (!running_.load(std::memory_order_relaxed)) return 0;  // applied next Start
   // Restart capture so the backend/display set reflects the merged request.
