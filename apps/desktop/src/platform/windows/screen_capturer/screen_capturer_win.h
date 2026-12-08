@@ -63,6 +63,9 @@ class ScreenCapturerWin : public ScreenCapturer {
 
   int SwitchTo(int monitor_index) override;
   int ResetToInitialMonitor() override;
+  // Controller-driven virtual screen (see base). Windows plugs usbmmidd at the
+  // requested resolution and adopts it as the capture target.
+  int SetSuperScreen(bool enable, int width, int height) override;
 
   std::vector<DisplayInfo> GetDisplayInfoList() override;
   int GetCurrentMonitorIndex() const override;
@@ -141,6 +144,10 @@ class ScreenCapturerWin : public ScreenCapturer {
   int pre_privacy_monitor_ = -1;
   std::atomic<bool> virtual_display_ready_{false};
   std::atomic<bool> virtual_display_busy_{false};
+  // Controller "super screen": requested plug mode (overrides the headless
+  // default when set) and whether it is active.
+  std::atomic<bool> super_screen_{false};
+  VirtualDisplayMode super_screen_mode_{0, 0};
   ULONGLONG last_virtual_adoption_tick_ = 0;
   ULONGLONG physical_display_since_ = 0;
   // A phantom desktop can return on the same DISPLAYn without ever acquiring

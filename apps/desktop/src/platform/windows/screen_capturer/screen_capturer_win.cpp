@@ -1085,7 +1085,10 @@ void ScreenCapturerWin::BeginVirtualDisplayProvisioning() {
     // A usbmmidd virtual monitor turns the phantom desktop into a real
     // display target, so the GPU backends and a chosen resolution apply.
     std::string error;
-    if (virtual_display_.Acquire(ResolveVirtualDisplayMode(false), &error)) {
+    if (virtual_display_.Acquire((super_screen_.load(std::memory_order_relaxed)
+                                       ? super_screen_mode_
+                                       : ResolveVirtualDisplayMode(false)),
+                                  &error)) {
       virtual_display_ready_.store(true, std::memory_order_release);
     } else if (error != "cancelled") {
       LOG_WARN("Windows capturer: no usbmmidd virtual display ({}); "
@@ -1099,6 +1102,26 @@ void ScreenCapturerWin::BeginVirtualDisplayProvisioning() {
 void ScreenCapturerWin::ReleaseVirtualDisplay() {
   virtual_display_ready_.store(false, std::memory_order_relaxed);
   if (virtual_display_.NeedsRelease()) virtual_display_.Release();
+}
+
+int ScreenCapturerWin::SetSuperScreen(bool enable, int width, int height) {
+  if (!running_.load(std::memory_order_relaxed)) return -1;
+  if (enable) {
+    super_screen_mode_.width = width > 0 ? width : 1920;
+    super_screen_mode_.height = height > 0 ? height : 1080;
+    super_screen_.store(true, std::memory_order_release);
+    BeginVirtualDisplayProvisioning();
+    LOG_INFO("Windows capturer: super screen requested {}x{}",
+             super_screen_mode_.width, super_screen_mode_.height);
+    return 0;
+  }
+  super_screen_.store(false, std::memory_order_release);
+  // Move capture back to the primary physical display before unplugging the
+  // virtual monitor, then drop it.
+  SwitchTo(0);
+  ReleaseVirtualDisplay();
+  LOG_INFO("Windows capturer: super screen released");
+  return 0;
 }
 
 void ScreenCapturerWin::MaybeAdoptVirtualDisplay() {

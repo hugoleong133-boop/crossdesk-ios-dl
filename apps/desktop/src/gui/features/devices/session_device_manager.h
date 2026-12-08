@@ -132,6 +132,7 @@ public:
                         uint64_t modifier_flags = 0);
   bool SupportsDisplayWindows() const;
   int SwitchDisplay(int display_id);
+  int SetSuperScreen(bool enable, int width, int height);
   InputOutcome ResetToInitialDisplay();
 
   // Snapshot of the capture displays. The UI thread refreshes the list every

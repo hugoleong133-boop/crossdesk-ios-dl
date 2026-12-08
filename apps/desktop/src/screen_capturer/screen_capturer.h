@@ -63,6 +63,12 @@ class ScreenCapturer {
   // admit its stream count for the next connection.
   virtual bool RefreshIdleDisplays(const std::function<bool(size_t)>&) { return false; }
   virtual void SetCaptureFrameRate(int fps) {}
+  // Controller-driven virtual "super screen": create a virtual monitor at the
+  // controller's resolution and stream it. Backends without virtual display
+  // support keep the default unsupported result.
+  virtual int SetSuperScreen(bool enable, int width, int height) {
+    (void)enable; (void)width; (void)height; return -1;
+  }
 };
 }  // namespace crossdesk
 #endif

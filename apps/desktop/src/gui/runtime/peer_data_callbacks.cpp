@@ -757,6 +757,11 @@ InputOutcome GuiRuntime::ApplyRemoteInput(const std::string& remote_id,
                remote_action.d);
       return InputOutcome::failed;
     }
+  } else if (remote_action.type == ControlType::virtual_display) {
+    const int ret = devices_.SetSuperScreen(remote_action.vd.enable,
+                                            remote_action.vd.width,
+                                            remote_action.vd.height);
+    return ret == 0 ? InputOutcome::applied : InputOutcome::failed;
   }
   return InputOutcome::ignored;
 }

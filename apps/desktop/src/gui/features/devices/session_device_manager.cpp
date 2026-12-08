@@ -1112,6 +1112,13 @@ int SessionDeviceManager::SwitchDisplay(int display_id) {
   return ret;
 }
 
+int SessionDeviceManager::SetSuperScreen(bool enable, int width, int height) {
+  if (!screen_capturer_) return -1;
+  const int ret = screen_capturer_->SetSuperScreen(enable, width, height);
+  if (ret == 0) SyncDisplayInfo();
+  return ret;
+}
+
 InputOutcome SessionDeviceManager::ResetToInitialDisplay() {
   if (!screen_capturer_) {
     return InputOutcome::ignored;
