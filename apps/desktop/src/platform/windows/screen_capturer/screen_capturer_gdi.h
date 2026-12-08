@@ -21,6 +21,11 @@
 
 namespace crossdesk {
 
+// When true, the GDI backend additionally exposes a synthetic "merged" display
+// whose rect is the union of all monitors (full virtual desktop) for the
+// controller "合并屏" mode.
+extern std::atomic<bool> g_merged_capture_enabled;
+
 class ScreenCapturerGdi : public ScreenCapturer {
  public:
   explicit ScreenCapturerGdi(const std::atomic<int>* live_frame_rate = nullptr);

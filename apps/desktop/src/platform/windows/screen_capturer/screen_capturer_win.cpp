@@ -939,6 +939,12 @@ bool ScreenCapturerWin::StartPreferredBackend(int monitor_index, ScreenCaptureMe
   if (include) {
     backend_order_ = WindowsCaptureBackendOrder(prefer_closed_panel_gdi_ &&
                                                 !virtual_display_.active());
+    if (force_gdi_) {
+      auto gdi = std::find(backend_order_.begin(), backend_order_.end(),
+                           ScreenCaptureMethod::Gdi);
+      if (gdi != backend_order_.end() && gdi != backend_order_.begin())
+        std::rotate(backend_order_.begin(), gdi, std::next(gdi));
+    }
   }
   for (const auto method : backend_order_) {
     if (!include) {
@@ -1105,42 +1111,33 @@ void ScreenCapturerWin::ReleaseVirtualDisplay() {
 }
 
 int ScreenCapturerWin::SetSuperScreen(bool enable, int width, int height) {
-  if (!running_.load(std::memory_order_relaxed)) return -1;
-  if (enable) {
-    super_screen_mode_.width = width > 0 ? width : 1920;
-    super_screen_mode_.height = height > 0 ? height : 1080;
-    super_screen_.store(true, std::memory_order_release);
-    virtual_display_.SetAllowPhysicalPresent(true);
-    // Clear any usbmmidd monitor left over from a previous super-screen cycle so
-    // the new plug starts from a known-good state (avoids monitor_not_attached on
-    // the second toggle).
-    if (!virtual_display_.active()) {
-      for (int guard = 0; guard < 8; ++guard) {
-        const int leftover = CountUsbmmiddMonitors();
-        if (leftover <= 0) break;
-        std::string cleanup_error;
-        if (!ReleaseUsbmmiddDisplays(leftover, &cleanup_error)) {
-          LOG_WARN("Windows capturer: usbmmidd cleanup failed: {}",
-                   cleanup_error);
-          break;
-        }
-        LOG_INFO("Windows capturer: cleared {} leftover usbmmidd monitor(s)",
-                 leftover);
-      }
-      std::this_thread::sleep_for(std::chrono::milliseconds(800));
-    }
-    BeginVirtualDisplayProvisioning();
-    LOG_INFO("Windows capturer: super screen requested {}x{}",
-             super_screen_mode_.width, super_screen_mode_.height);
-    return 0;
+  (void)width;
+  (void)height;
+  return SetMergedScreen(enable);
+}
+
+int ScreenCapturerWin::SetMergedScreen(bool enable) {
+  if (merged_screen_.load(std::memory_order_relaxed) == enable) return 0;
+  merged_screen_.store(enable, std::memory_order_relaxed);
+  force_gdi_ = enable;
+  g_merged_capture_enabled.store(enable, std::memory_order_relaxed);
+  if (!running_.load(std::memory_order_relaxed)) return 0;  // applied next Start
+  // Restart capture so the backend/display set reflects the merged request.
+  Stop();
+  if (Start(applied_show_cursor_) != 0) {
+    LOG_WARN("Windows capturer: restart for merged screen failed");
+    return -1;
   }
-  super_screen_.store(false, std::memory_order_release);
-  virtual_display_.SetAllowPhysicalPresent(false);
-  // Move capture back to the primary physical display before unplugging the
-  // virtual monitor, then drop it.
-  SwitchTo(0);
-  ReleaseVirtualDisplay();
-  LOG_INFO("Windows capturer: super screen released");
+  int target = 0;
+  if (enable) {
+    const auto displays = GetDisplayInfoList();
+    target = static_cast<int>(displays.size()) - 1;  // merged entry appended last
+  }
+  if (SwitchTo(target) != 0) {
+    LOG_WARN("Windows capturer: merged screen switch failed target={}", target);
+  }
+  LOG_INFO("Windows capturer: merged screen {} target={}", enable ? "on" : "off",
+           target);
   return 0;
 }
 

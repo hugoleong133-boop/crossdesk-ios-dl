@@ -19,6 +19,9 @@
 #include "rd_log.h"
 
 namespace crossdesk {
+
+std::atomic<bool> g_merged_capture_enabled{false};
+
 namespace {
 using Microsoft::WRL::ComPtr;
 
@@ -144,6 +147,20 @@ void ScreenCapturerGdi::EnumerateDisplays() {
   display_info_list_.clear();
   EnumDisplayMonitors(nullptr, nullptr, EnumMonitorProc,
                       (LPARAM)&display_info_list_);
+  // "合并屏": append a synthetic display covering the full virtual desktop so a
+  // single GDI BitBlt captures all monitors together (cross-screen dragging).
+  if (g_merged_capture_enabled.load(std::memory_order_relaxed) &&
+      display_info_list_.size() >= 2) {
+    const int vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
+    const int vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
+    const int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN);
+    const int vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    if (vw > 0 && vh > 0) {
+      display_info_list_.push_back(
+          DisplayInfo(nullptr, std::string("合并屏"), false, vx, vy, vx + vw,
+                      vy + vh));
+    }
+  }
 }
 
 int ScreenCapturerGdi::Init(const int fps, cb_desktop_data cb) {

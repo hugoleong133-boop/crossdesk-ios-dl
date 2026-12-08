@@ -66,6 +66,8 @@ class ScreenCapturerWin : public ScreenCapturer {
   // Controller-driven virtual screen (see base). Windows plugs usbmmidd at the
   // requested resolution and adopts it as the capture target.
   int SetSuperScreen(bool enable, int width, int height) override;
+  // Merged all-monitors capture (GDI full virtual desktop as a single stream).
+  int SetMergedScreen(bool enable);
 
   std::vector<DisplayInfo> GetDisplayInfoList() override;
   int GetCurrentMonitorIndex() const override;
@@ -148,6 +150,9 @@ class ScreenCapturerWin : public ScreenCapturer {
   // default when set) and whether it is active.
   std::atomic<bool> super_screen_{false};
   VirtualDisplayMode super_screen_mode_{0, 0};
+  // Merged all-monitors capture (super screen replacement).
+  std::atomic<bool> merged_screen_{false};
+  bool force_gdi_ = false;
   ULONGLONG last_virtual_adoption_tick_ = 0;
   ULONGLONG physical_display_since_ = 0;
   // A phantom desktop can return on the same DISPLAYn without ever acquiring

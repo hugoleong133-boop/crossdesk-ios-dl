@@ -1631,11 +1631,11 @@ private struct FloatingSessionMenu: View {
                 }
             }
         }
-        .alert(NSLocalizedString("使用「超级屏」", comment: ""), isPresented: $superScreenConfirm) {
+        .alert(NSLocalizedString("使用「合并屏」", comment: ""), isPresented: $superScreenConfirm) {
             Button(NSLocalizedString("确定", comment: "")) { session.enableSuperScreen() }
             Button(NSLocalizedString("取消", comment: ""), role: .cancel) {}
         } message: {
-            Text(NSLocalizedString("畅享高分辨率、高帧率，所有内容将适配显示至「超级屏」，同时关闭被控端显示屏。", comment: ""))
+            Text(NSLocalizedString("畅享高分辨率、高帧率，所有内容将适配显示至「合并屏」，同时关闭被控端显示屏。", comment: ""))
         }
         .sheet(isPresented: $showMultiDisplay) {
             SuperScreenManageView(session: session)
@@ -1759,7 +1759,7 @@ private struct FloatingSessionMenu: View {
                     }
                     .buttonStyle(.plain)
 
-                    FloatingControlButton(title: session.superScreenActive ? NSLocalizedString("超级屏·使用中", comment: "") : NSLocalizedString("超级屏", comment: ""),
+                    FloatingControlButton(title: session.superScreenActive ? NSLocalizedString("合并屏·使用中", comment: "") : NSLocalizedString("合并屏", comment: ""),
                                           symbol: "rectangle.on.rectangle", selected: session.superScreenActive) {
                         if session.superScreenActive {
                             showMultiDisplay = true
@@ -2720,7 +2720,7 @@ struct SuperScreenManageView: View {
                 Section {
                     HStack(spacing: 10) {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
-                        Text(NSLocalizedString("超级屏", comment: "")).font(.body)
+                        Text(NSLocalizedString("合并屏", comment: "")).font(.body)
                     }
                     HStack {
                         Text(NSLocalizedString("分辨率", comment: ""))
@@ -2740,7 +2740,7 @@ struct SuperScreenManageView: View {
                         session.exitSuperScreen()
                         dismiss()
                     } label: {
-                        Text(NSLocalizedString("退出超级屏", comment: ""))
+                        Text(NSLocalizedString("退出合并屏", comment: ""))
                     }
                 }
             }
