@@ -1114,8 +1114,17 @@ int SessionDeviceManager::SwitchDisplay(int display_id) {
 
 int SessionDeviceManager::SetSuperScreen(bool enable, int width, int height) {
   if (!screen_capturer_) return -1;
+  // Toggling merge restarts the capture backend, which tears down the privacy
+  // cover. Remember whether privacy was engaged so we can re-apply it after.
+  const bool privacy_was_engaged = owner_.privacy_.Engaged();
   const int ret = screen_capturer_->SetSuperScreen(enable, width, height);
-  if (ret == 0) SyncDisplayInfo();
+  if (ret == 0) {
+    SyncDisplayInfo();
+    if (privacy_was_engaged && !owner_.privacy_.Engaged()) {
+      owner_.privacy_.Enable(true);
+      LOG_INFO("Re-applied privacy screen after super/merged screen toggle");
+    }
+  }
   return ret;
 }
 
