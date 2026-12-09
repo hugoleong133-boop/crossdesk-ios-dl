@@ -59,32 +59,65 @@ struct VirtualMouseBar: View {
     let arrowOffset: CGSize
     let dragGrip: (CGSize) -> Void
 
+    // Collapsed by default: a small floating mouse icon (fig 1). Tapping it
+    // expands the full control pad (fig 2/3); the × collapses back.
+    @State private var expanded = false
+
     var body: some View {
-        VirtualMouseControls(input: input, dragGrip: dragGrip)
-            .frame(width: Self.size.width, height: Self.size.height)
-            .reportPrivacyControlFrame()
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18)
-                .strokeBorder(Color(red: 212 / 255, green: 218 / 255, blue: 226 / 255), lineWidth: 0.5)
-                .allowsHitTesting(false))
-            .overlay(alignment: .topLeading) {
-                if shape != 1, let bitmap {
-                    bitmap
-                        .offset(x: arrowOffset.width - bitmap.hotspot.x,
-                                y: arrowOffset.height - Self.pointerLift - bitmap.hotspot.y)
-                        .allowsHitTesting(false)
-                } else if shape != 1 {
-                    let scale: CGFloat = 4 / 3
-                    let offset = RemoteCursorGlyph.hotspotOffset(for: shape)
-                    RemoteCursorGlyph(shape: shape)
-                        .scaleEffect(scale, anchor: .topLeading)
-                        .offset(x: arrowOffset.width + (offset.x - 7.5) * scale,
-                                y: arrowOffset.height - Self.pointerLift + (offset.y - 7.5) * scale)
-                        .allowsHitTesting(false)
+        Group {
+            if expanded {
+                VirtualMouseControls(input: input, dragGrip: dragGrip)
+                    .frame(width: Self.size.width, height: Self.size.height)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 18))
+                    .overlay(RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(Color(red: 212 / 255, green: 218 / 255, blue: 226 / 255), lineWidth: 0.5)
+                        .allowsHitTesting(false))
+                    .overlay(alignment: .topLeading) { cursorGlyph }
+                    .overlay(alignment: .topTrailing) {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.15)) { expanded = false }
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 22))
+                                .foregroundColor(.white)
+                                .background(Circle().fill(Color.black.opacity(0.55)))
+                        }
+                        .offset(x: 8, y: -10)
+                    }
+            } else {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) { expanded = true }
+                } label: {
+                    Image(systemName: "computermouse.fill")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 48, height: 48)
+                        .background(Circle().fill(Color.black.opacity(0.5)))
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.65), lineWidth: 1))
                 }
             }
-            .position(center)
-            .environment(\.layoutDirection, .leftToRight)
+        }
+        .frame(width: Self.size.width, height: Self.size.height)
+        .reportPrivacyControlFrame()
+        .position(center)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    @ViewBuilder private var cursorGlyph: some View {
+        if shape != 1, let bitmap {
+            bitmap
+                .offset(x: arrowOffset.width - bitmap.hotspot.x,
+                        y: arrowOffset.height - Self.pointerLift - bitmap.hotspot.y)
+                .allowsHitTesting(false)
+        } else if shape != 1 {
+            let scale: CGFloat = 4 / 3
+            let offset = RemoteCursorGlyph.hotspotOffset(for: shape)
+            RemoteCursorGlyph(shape: shape)
+                .scaleEffect(scale, anchor: .topLeading)
+                .offset(x: arrowOffset.width + (offset.x - 7.5) * scale,
+                        y: arrowOffset.height - Self.pointerLift + (offset.y - 7.5) * scale)
+                .allowsHitTesting(false)
+        }
     }
 }
 
