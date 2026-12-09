@@ -1123,12 +1123,18 @@ int ScreenCapturerWin::SetSuperScreen(bool enable, int width, int height) {
 
 int ScreenCapturerWin::SetMergedScreen(bool enable) {
   if (merged_screen_.load(std::memory_order_relaxed) == enable) return 0;
+  if (!running_.load(std::memory_order_relaxed)) {
+    merged_screen_.store(enable, std::memory_order_relaxed);
+    force_gdi_ = enable;
+    g_merged_capture_enabled.store(enable, std::memory_order_relaxed);
+    return 0;  // applied on next Start
+  }
+  // Stop() runs FinishStop(), which clears the merged flags. Set them AFTER the
+  // stop so the following Start() really captures the merged all-monitors view.
+  Stop();
   merged_screen_.store(enable, std::memory_order_relaxed);
   force_gdi_ = enable;
   g_merged_capture_enabled.store(enable, std::memory_order_relaxed);
-  if (!running_.load(std::memory_order_relaxed)) return 0;  // applied next Start
-  // Restart capture so the backend/display set reflects the merged request.
-  Stop();
   if (Start(applied_show_cursor_) != 0) {
     LOG_WARN("Windows capturer: restart for merged screen failed");
     return -1;
