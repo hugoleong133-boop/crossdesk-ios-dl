@@ -853,6 +853,13 @@ final class RemoteTouchSurface: UIView, UIGestureRecognizerDelegate {
     }
 
     @objc private func handleDrag(_ recognizer: UIPanGestureRecognizer) {
+        // Zoomed-in absolute touch mode: a single-finger drag pans the magnified
+        // view (photo-viewer style) instead of moving the remote pointer.
+        if viewportScale > 1.001 && controlMode == .absolute &&
+            mouseInput?.hasVirtualButton != true {
+            handleZoomedDrag(recognizer)
+            return
+        }
         if controlMode == .relative || (virtualMousePan != nil && mouseInput?.hasVirtualButton == true) {
             handleRelativeDrag(recognizer)
             return
@@ -864,6 +871,25 @@ final class RemoteTouchSurface: UIView, UIGestureRecognizerDelegate {
             mouseInput?.aimVirtualPointer()
         }
         onMove?(point.0, point.1)
+    }
+
+    // Pan the zoomed viewport with one finger. Taps still reach handleTap so
+    // clicking after zooming keeps working.
+    private func handleZoomedDrag(_ recognizer: UIPanGestureRecognizer) {
+        switch recognizer.state {
+        case .began:
+            recognizer.setTranslation(.zero, in: self)
+        case .changed:
+            let translation = recognizer.translation(in: self)
+            recognizer.setTranslation(.zero, in: self)
+            guard translation != .zero else { return }
+            let proposed = CGSize(width: viewportOffset.width + translation.x,
+                                  height: viewportOffset.height + translation.y)
+            viewportOffset = constrainedViewportOffset(proposed, scale: viewportScale)
+            publishViewport()
+        default:
+            break
+        }
     }
 
     @objc private func handleHeldDrag(_ recognizer: UILongPressGestureRecognizer) {
