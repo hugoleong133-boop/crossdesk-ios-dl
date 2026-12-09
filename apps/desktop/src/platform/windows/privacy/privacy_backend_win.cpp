@@ -270,9 +270,9 @@ class WindowsPrivacyBackend final : public PrivacyBackend {
       DispatchMessageW(&message);
     }
     // Safety: a preloaded broker that was never enabled must not linger and
-    // cover the desktop. Drop it after 5 seconds.
+    // cover the desktop. Drop it after 20 seconds.
     if (preloaded_ && !enabled_ && preload_tick_ != 0 &&
-        GetTickCount64() - preload_tick_ > 5000) {
+        GetTickCount64() - preload_tick_ > 20000) {
       std::string stop_error;
       band_guard_.Stop(stop_error);
       if (band_guard_.stopped()) windows_.clear();
