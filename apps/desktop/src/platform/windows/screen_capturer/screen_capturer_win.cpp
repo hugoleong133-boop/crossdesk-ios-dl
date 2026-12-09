@@ -1129,24 +1129,29 @@ int ScreenCapturerWin::SetMergedScreen(bool enable) {
     g_merged_capture_enabled.store(enable, std::memory_order_relaxed);
     return 0;  // applied on next Start
   }
-  // Stop() runs FinishStop(), which clears the merged flags. Set them AFTER the
-  // stop so the following Start() really captures the merged all-monitors view.
-  Stop();
-  merged_screen_.store(enable, std::memory_order_relaxed);
+  // Hot-swap the capture backend WITHOUT stopping the capture session. A full
+  // Stop()/Start() notifies the privacy controller that capture stopped and
+  // tears the privacy cover down for 1-2s. Swapping the backend like the
+  // secure-desktop recovery path keeps the privacy cover continuously engaged
+  // (UU-style, zero-gap).
+  if (!impl_) return -1;
   force_gdi_ = enable;
   g_merged_capture_enabled.store(enable, std::memory_order_relaxed);
-  if (Start(applied_show_cursor_) != 0) {
-    LOG_WARN("Windows capturer: restart for merged screen failed");
+  merged_screen_.store(enable, std::memory_order_relaxed);
+  impl_->Stop();
+  if (!StartPreferredBackend(0)) {
+    LOG_WARN("Windows capturer: merged backend swap failed");
     return -1;
   }
   int target = 0;
   if (enable) {
     const auto displays = GetDisplayInfoList();
-    target = static_cast<int>(displays.size()) - 1;  // merged entry appended last
+    target = static_cast<int>(displays.size()) - 1;  // merged entry (single/last)
   }
   if (SwitchTo(target) != 0) {
     LOG_WARN("Windows capturer: merged screen switch failed target={}", target);
   }
+  NotifyPrivacyCapture(true);  // capture is running again; keep privacy engaged
   LOG_INFO("Windows capturer: merged screen {} target={}", enable ? "on" : "off",
            target);
   return 0;
