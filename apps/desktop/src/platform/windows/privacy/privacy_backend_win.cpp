@@ -145,7 +145,12 @@ class WindowsPrivacyBackend final : public PrivacyBackend {
     if (block_input && !input_guard_.Start(sink_, kEmergency, error))
       return false;
     if (text.display_off) return display_off_.Start(error);
-    if (!band_guard_.Start(text, error)) return false;
+    if (band_guard_.stopped()) {
+      if (!band_guard_.Start(text, error)) return false;
+    } else {
+      // Preloaded while locked: reuse the already-built cover broker.
+      band_guard_.UpdateCoverStyle(text);
+    }
     if (!ReconcileMonitors(error)) return false;
     layout_changed_ = false;
     event_owner_ = this;
@@ -159,6 +164,26 @@ class WindowsPrivacyBackend final : public PrivacyBackend {
       }
       window_events_.push_back(hook);
     }
+    enabled_ = true;
+    preloaded_ = false;
+    return true;
+  }
+
+  bool Preload(std::string& error) override {
+    // Only pre-start the high-band cover broker while the session is LOCKED.
+    // Its cover windows live on the Default desktop (hidden behind the lock
+    // screen), so the unlock transition finds them already in place (zero gap).
+    // Never pre-start on an unlocked desktop, which would cover the live screen.
+    if (IsWindowsPrivacyDesktopAvailable()) return true;
+    if (!Initialize(error)) return false;
+    PrivacyScreenText text{};
+    if (band_guard_.stopped()) {
+      if (!band_guard_.Start(text, error)) return false;
+    }
+    if (!ReconcileMonitors(error)) return false;
+    preloaded_ = true;
+    enabled_ = false;
+    preload_tick_ = GetTickCount64();
     return true;
   }
 
@@ -243,6 +268,15 @@ class WindowsPrivacyBackend final : public PrivacyBackend {
             "Privacy message thread is exiting";
       TranslateMessage(&message);
       DispatchMessageW(&message);
+    }
+    // Safety: a preloaded broker that was never enabled must not linger and
+    // cover the desktop. Drop it after 20 seconds.
+    if (preloaded_ && !enabled_ && preload_tick_ != 0 &&
+        GetTickCount64() - preload_tick_ > 20000) {
+      std::string stop_error;
+      band_guard_.Stop(stop_error);
+      if (band_guard_.stopped()) windows_.clear();
+      preloaded_ = false;
     }
     if (emergency_) {
       emergency_ = false;
@@ -557,6 +591,9 @@ class WindowsPrivacyBackend final : public PrivacyBackend {
   bool hotkey_ = false;
   bool allow_local_unlock_ = true;
   bool emergency_ = false;
+  bool preloaded_ = false;
+  bool enabled_ = false;
+  uint64_t preload_tick_ = 0;
   bool layout_changed_ = false;
   bool topology_pending_ = false;
   uint64_t topology_pending_since_ = 0;
