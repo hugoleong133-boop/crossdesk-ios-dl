@@ -109,13 +109,6 @@ void PrivacyController::Enable(bool block_input, bool wait_for_recovery) {
   SetState(PrivacyState::starting, "Enabling privacy screen");
   WakeLocked();
 }
-
-void PrivacyController::Preload() {
-  std::lock_guard lock(mutex_);
-  if (quit_) return;
-  preload_pending_ = true;
-  WakeLocked();
-}
 void PrivacyController::EnableOnConnection() {
   std::lock_guard lock(mutex_);
   EnableOnConnectionLocked();
@@ -131,7 +124,6 @@ void PrivacyController::EnableOnConnectionLocked() {
   failure_.clear();
   started_ = Now();
   SetState(PrivacyState::starting, "Enabling privacy on connection");
-  preload_pending_ = true;
   WakeLocked();
 }
 void PrivacyController::Disable() {
@@ -258,13 +250,6 @@ void PrivacyController::Run(Factory factory) {
           SetState(caps.overlay ? PrivacyState::off : PrivacyState::unsupported,
                    caps.reason);
         }
-      }
-      if (preload_pending_ && backend_ && !engaged_.load()) {
-        preload_pending_ = false;
-        lock.unlock();
-        std::string preload_error;
-        backend_->Preload(preload_error);
-        lock.lock();
       }
       if (disable_pending_) {
         if (backend_) {

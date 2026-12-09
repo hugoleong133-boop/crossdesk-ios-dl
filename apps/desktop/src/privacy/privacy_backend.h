@@ -43,9 +43,6 @@ class PrivacyBackend {
   virtual PrivacyCapabilities QueryForMode(bool display_off) { return Query(); }
   virtual bool Enable(bool block_input, const PrivacyScreenText& text,
                       std::string& error) = 0;
-  // Pre-start heavy native resources (e.g. the high-band cover broker) while the
-  // session is locked so the unlock transition can show privacy instantly.
-  virtual bool Preload(std::string& error) { return true; }
   // Update a live cover and its local shortcut policy without exposing the desktop.
   virtual void UpdateText(const PrivacyScreenText& text) {}
   virtual void Recover() = 0;

@@ -24,8 +24,6 @@ class PrivacyController {
   PrivacyStatus Snapshot() const;
   void SetText(const PrivacyScreenText& text);
   void Enable(bool block_input, bool wait_for_recovery = false);
-  // Warm heavy native privacy resources before the session unlocks.
-  void Preload();
   void RejectCommand(const std::string& reason);
   void EnableOnConnection();
   // Preserve automatic session intent while Windows shows another desktop.
@@ -66,7 +64,6 @@ class PrivacyController {
   std::atomic<bool> engaged_{false};
   bool quit_ = false;
   bool enable_pending_ = false;
-  bool preload_pending_ = false;
   bool disable_pending_ = false;
   bool block_requested_ = false;
   bool automatic_enable_ = false;
