@@ -142,8 +142,10 @@ void PrivacyController::DisableLocked() {
   // A suspended session is no longer engaged, but still has automatic intent.
   automatic_enable_ = false;
   resume_after_unlock_ = false;
-  // Nothing to restore when privacy is already off and no cleanup is retrying.
-  if (quit_ || (!engaged_.load() && !disable_pending_)) return;
+  // A preloaded (not yet engaged) high-band broker still needs teardown, so do
+  // not return early when privacy is off: always run the recovery path on
+  // disconnect/disable so a warmed-up cover cannot linger over the desktop.
+  if (quit_) return;
   enable_pending_ = false;
   failure_.clear();
   disable_pending_ = true;
