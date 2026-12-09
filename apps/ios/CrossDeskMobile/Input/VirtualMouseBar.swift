@@ -60,8 +60,10 @@ struct VirtualMouseBar: View {
     let dragGrip: (CGSize) -> Void
 
     // Collapsed by default: a small floating mouse icon (fig 1). Tapping it
-    // expands the full control pad (fig 2/3); the × collapses back.
+    // expands the full control pad (fig 2/3); the × collapses back. The small
+    // icon itself can be dragged to reposition it.
     @State private var expanded = false
+    @State private var lastIconDrag: CGSize = .zero
 
     var body: some View {
         Group {
@@ -85,16 +87,27 @@ struct VirtualMouseBar: View {
                         .offset(x: 8, y: -10)
                     }
             } else {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) { expanded = true }
-                } label: {
-                    Image(systemName: "computermouse.fill")
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(width: 48, height: 48)
-                        .background(Circle().fill(Color.black.opacity(0.5)))
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.65), lineWidth: 1))
-                }
+                Image(systemName: "computermouse.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 48, height: 48)
+                    .background(Circle().fill(Color.black.opacity(0.5)))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.65), lineWidth: 1))
+                    .contentShape(Circle())
+                    .gesture(
+                        DragGesture(minimumDistance: 6)
+                            .onChanged { value in
+                                let delta = CGSize(
+                                    width: value.translation.width - lastIconDrag.width,
+                                    height: value.translation.height - lastIconDrag.height)
+                                lastIconDrag = value.translation
+                                if delta != .zero { dragGrip(delta) }
+                            }
+                            .onEnded { _ in lastIconDrag = .zero }
+                    )
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.15)) { expanded = true }
+                    }
             }
         }
         .frame(width: Self.size.width, height: Self.size.height)
