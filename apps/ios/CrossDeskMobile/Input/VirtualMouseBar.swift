@@ -63,7 +63,7 @@ struct VirtualMouseBar: View {
     // expands the full control pad (fig 2/3); the × collapses back. The small
     // icon itself can be dragged to reposition it.
     @State private var expanded = false
-    @State private var lastIconDrag: CGSize = .zero
+    @GestureState private var iconDrag: CGSize = .zero
 
     var body: some View {
         Group {
@@ -94,16 +94,14 @@ struct VirtualMouseBar: View {
                     .background(Circle().fill(Color.black.opacity(0.5)))
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.65), lineWidth: 1))
                     .contentShape(Circle())
+                    // Follow the finger with a cheap transform (no per-frame parent
+                    // relayout), then commit the position once on release. This
+                    // removes the ghosting/jitter from re-rendering every frame.
+                    .offset(iconDrag)
                     .gesture(
                         DragGesture(minimumDistance: 6)
-                            .onChanged { value in
-                                let delta = CGSize(
-                                    width: value.translation.width - lastIconDrag.width,
-                                    height: value.translation.height - lastIconDrag.height)
-                                lastIconDrag = value.translation
-                                if delta != .zero { dragGrip(delta) }
-                            }
-                            .onEnded { _ in lastIconDrag = .zero }
+                            .updating($iconDrag) { value, state, _ in state = value.translation }
+                            .onEnded { value in dragGrip(value.translation) }
                     )
                     .onTapGesture {
                         withAnimation(.easeInOut(duration: 0.15)) { expanded = true }
