@@ -873,20 +873,27 @@ final class RemoteTouchSurface: UIView, UIGestureRecognizerDelegate {
         onMove?(point.0, point.1)
     }
 
-    // Pan the zoomed viewport with one finger. Taps still reach handleTap so
-    // clicking after zooming keeps working.
+    // Pan the zoomed viewport with one finger, reusing the proven two/three-finger
+    // pan path (keepingTip avoids a per-frame recenter that made it janky and
+    // axis-locked). Taps still reach handleTap so clicking after zoom works.
     private func handleZoomedDrag(_ recognizer: UIPanGestureRecognizer) {
         switch recognizer.state {
         case .began:
+            viewportPanActive = renderRect()?.contains(recognizer.location(in: self)) == true
             recognizer.setTranslation(.zero, in: self)
+            beginKeyboardGesture(.pan)
         case .changed:
             let translation = recognizer.translation(in: self)
             recognizer.setTranslation(.zero, in: self)
-            guard translation != .zero else { return }
+            guard viewportPanActive, translation != .zero else { return }
+            let tip = virtualTipOnSurface
             let proposed = CGSize(width: viewportOffset.width + translation.x,
                                   height: viewportOffset.height + translation.y)
             viewportOffset = constrainedViewportOffset(proposed, scale: viewportScale)
-            publishViewport()
+            publishViewport(keepingTip: tip)
+        case .ended, .cancelled, .failed:
+            viewportPanActive = false
+            finishKeyboardGestureIfNeeded()
         default:
             break
         }
