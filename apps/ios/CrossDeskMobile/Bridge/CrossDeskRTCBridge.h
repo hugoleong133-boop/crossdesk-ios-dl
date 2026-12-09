@@ -242,6 +242,7 @@ typedef struct {
 - (void)sendVirtualDisplay:(BOOL)enable width:(NSInteger)width height:(NSInteger)height
     NS_SWIFT_NAME(sendVirtualDisplay(_:width:height:));
 - (void)sendSecureAttentionSequence;
+- (void)sendLockWorkstation;
 - (void)sendPrivacyCommand:(BOOL)enable
                       lock:(BOOL)lock
            blockLocalInput:(BOOL)blockLocalInput

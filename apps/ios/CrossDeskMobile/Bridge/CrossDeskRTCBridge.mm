@@ -1348,6 +1348,20 @@ MiniRtcParams MakeParams(const RTCState &state, const std::string &user_id,
   });
 }
 
+- (void)sendLockWorkstation {
+  const uint64_t generation = _activeControllerGeneration.load();
+  dispatch_async(_rtcQueue, ^{
+    if (![self isControllerGenerationActive:generation]) return;
+    RemoteAction action{};
+    action.type = ControlType::service_command;
+    action.c.flag = ServiceCommandFlag::lock_workstation;
+    const auto message = action.to_json();
+    self->_state->controller_peer &&
+        MiniRtcSendReliableDataFrame(self->_state->controller_peer, message.data(),
+                                     message.size(), kControlStream);
+  });
+}
+
 - (void)sendMessage:(const std::string &)message
             reliable:(BOOL)reliable
               stream:(const char *)stream {

@@ -1505,6 +1505,11 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     }
 
     func lockPrivacyScreen() { sendPrivacyScreen(lock: true) }
+    // Send Win+L (lock workstation) to the controlled computer.
+    func lockComputer() {
+        guard isConnected, !viewOnly else { return }
+        bridge.sendLockWorkstation()
+    }
     func dismissPrivacyWarning() { visiblePrivacyWarning = "" }
     func togglePrivacyScreen() { sendPrivacyScreen(lock: false) }
     private func sendPrivacyScreen(lock: Bool) {

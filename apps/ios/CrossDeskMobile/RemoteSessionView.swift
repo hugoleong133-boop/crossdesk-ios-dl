@@ -1796,6 +1796,10 @@ private struct FloatingSessionMenu: View {
                         FloatingControlButton(title: NSLocalizedString("面容ID解锁", comment: ""),
                                               symbol: "lock.open.fill", action: { session.unlock.unlock() })
                     }
+                    if session.isConnected, !session.viewOnly, session.remotePlatform == .windows {
+                        FloatingControlButton(title: NSLocalizedString("锁定", comment: ""),
+                                              symbol: "lock.fill", action: session.lockComputer)
+                    }
                     FloatingControlButton(title: NSLocalizedString("网络状态", comment: ""), symbol: "chart.bar.xaxis") {
                         endpointsExpanded = false
                         page = .networkStats
