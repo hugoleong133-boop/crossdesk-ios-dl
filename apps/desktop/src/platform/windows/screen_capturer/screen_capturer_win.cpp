@@ -511,9 +511,6 @@ bool ScreenCapturerWin::PrepareUnattendedDisplay() {
 }
 
 void ScreenCapturerWin::NotifyPrivacyCapture(bool running) {
-  if (!running &&
-      suppress_privacy_capture_notify_.load(std::memory_order_relaxed))
-    return;  // internal merge restart: keep the cover engaged
   if (privacy_)
     privacy_->CaptureChanged(running);
 }
@@ -1134,11 +1131,7 @@ int ScreenCapturerWin::SetMergedScreen(bool enable) {
   }
   // Stop() runs FinishStop(), which clears the merged flags. Set them AFTER the
   // stop so the following Start() really captures the merged all-monitors view.
-  // Suppress the "capture stopped" privacy notification during this internal
-  // restart so the privacy cover stays up and the desktop is never exposed.
-  suppress_privacy_capture_notify_.store(true, std::memory_order_relaxed);
   Stop();
-  suppress_privacy_capture_notify_.store(false, std::memory_order_relaxed);
   merged_screen_.store(enable, std::memory_order_relaxed);
   force_gdi_ = enable;
   g_merged_capture_enabled.store(enable, std::memory_order_relaxed);

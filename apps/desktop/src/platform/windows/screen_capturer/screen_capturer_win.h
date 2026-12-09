@@ -153,10 +153,6 @@ class ScreenCapturerWin : public ScreenCapturer {
   // Merged all-monitors capture (super screen replacement).
   std::atomic<bool> merged_screen_{false};
   bool force_gdi_ = false;
-  // While the merged toggle restarts the capture internally, keep the privacy
-  // cover engaged (don't tell the privacy controller that capture stopped) so
-  // the desktop is never exposed during the 1-2s switch.
-  std::atomic<bool> suppress_privacy_capture_notify_{false};
   ULONGLONG last_virtual_adoption_tick_ = 0;
   ULONGLONG physical_display_since_ = 0;
   // A phantom desktop can return on the same DISPLAYn without ever acquiring
