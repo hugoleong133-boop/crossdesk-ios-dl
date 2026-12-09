@@ -1074,6 +1074,11 @@ int ScreenCapturerWin::FinishStop() {
   // Finish unplugging before the next Start can probe the desktop. Machine
   // hosts retain their monitor until handoff or exit.
   if (!unattended_host_) ReleaseVirtualDisplay();
+  // A fresh connection must not inherit the merged all-monitors capture: clearing
+  // these keeps the controller button and the actual capture consistent.
+  merged_screen_.store(false, std::memory_order_relaxed);
+  force_gdi_ = false;
+  g_merged_capture_enabled.store(false, std::memory_order_relaxed);
   return ret;
 }
 
