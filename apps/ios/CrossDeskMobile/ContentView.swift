@@ -1,4 +1,6 @@
 import SwiftUI
+import PhotosUI
+import UniformTypeIdentifiers
 import UIKit
 
 enum MobileLayout {
@@ -39,8 +41,13 @@ struct ContentView: View {
     var body: some View {
         Group {
             if session.sessionVisible {
-                RemoteSessionView(session: session)
-                    .transition(.opacity)
+                if session.quickFileActive {
+                    QuickFileSessionView(session: session)
+                        .transition(.opacity)
+                } else {
+                    RemoteSessionView(session: session)
+                        .transition(.opacity)
+                }
             } else {
                 NavigationStack {
                     ConnectionHomeView(session: session)
@@ -393,13 +400,6 @@ private struct ConnectionHomeView: View {
                 .accessibilityHint(NSLocalizedString("打开隐私政策", comment: ""))
             }
         }
-        ToolbarItem(placement: announcementPlacement) {
-            NavigationLink(value: HomeDestination.announcements) {
-                AnnouncementBadge(inbox: session.announcements)
-            }
-            .foregroundStyle(.primary)
-            .disabled(session.isConnecting)
-        }
         ToolbarItem(placement: .navigationBarTrailing) {
             NavigationLink(value: HomeDestination.settings) {
                 Image(systemName: "gearshape")
@@ -618,6 +618,7 @@ private struct ConnectionHomeView: View {
                                 quickFileAction: { action in
                                     session.suppressAutoUnlock = true
                                     session.pendingQuickFileAction = action
+                                    session.quickFileActive = true
                                     connectOrPromptForPassword(for: connection.remoteID)
                                 },
                                 rename: { session.editRecentConnection(connection.id, alias: $0) },
@@ -861,6 +862,9 @@ private struct RecentConnectionCard: View {
         }
         Button { quickFileAction(.download) } label: {
             Label(NSLocalizedString("从电脑下载", comment: ""), systemImage: "arrow.down.circle")
+        }
+        Button { quickFileAction(.photo) } label: {
+            Label(NSLocalizedString("发送照片&视频", comment: ""), systemImage: "photo.on.rectangle.angled")
         }
         Button {
             nameDraft = connection.displayName
@@ -1420,5 +1424,106 @@ private struct ServerSettingsView: View {
         customServerHost = host
         customServerPort = String(portNumber)
         session.setNetworkSettings(server: SignalServerConfiguration(host: host, signalPort: portNumber), proxy: proxy, full: proxyRemoteSession)
+    }
+}
+
+import PhotosUI
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// File-only session opened from a recent-device card. It never renders the
+/// remote video, so the controlled computer can stay locked while files move.
+struct QuickFileSessionView: View {
+    @ObservedObject var session: RemoteSessionModel
+    @State private var showingPhotoPicker = false
+    @State private var showingFileImporter = false
+    @State private var photoItems: [PhotosPickerItem] = []
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch session.pendingQuickFileAction {
+                case .download:
+                    RemoteFileBrowserView(browser: session.fileBrowser)
+                case .send, .photo:
+                    VStack(spacing: 22) {
+                        Spacer()
+                        Button {
+                            showingPhotoPicker = true
+                        } label: {
+                            Label(NSLocalizedString("发送照片&视频", comment: ""),
+                                  systemImage: "photo.on.rectangle.angled")
+                                .font(.headline)
+                                .frame(maxWidth: 260)
+                                .padding(.vertical, 14)
+                                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12))
+                                .foregroundStyle(.white)
+                        }
+                        Button {
+                            showingFileImporter = true
+                        } label: {
+                            Label(NSLocalizedString("发送文件", comment: ""),
+                                  systemImage: "folder.badge.plus")
+                                .font(.headline)
+                                .frame(maxWidth: 260)
+                                .padding(.vertical, 14)
+                                .background(Color(.secondarySystemGroupedBackground),
+                                            in: RoundedRectangle(cornerRadius: 12))
+                        }
+                        Spacer()
+                    }
+                case nil:
+                    ProgressView(NSLocalizedString("正在连接…", comment: ""))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .navigationTitle(NSLocalizedString("玄控 · 文件", comment: ""))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(NSLocalizedString("关闭", comment: "")) {
+                        session.disconnect()
+                        session.quickFileActive = false
+                        session.pendingQuickFileAction = nil
+                    }
+                }
+            }
+        }
+        .photosPicker(isPresented: $showingPhotoPicker,
+                      selection: $photoItems,
+                      maxSelectionCount: 20,
+                      matching: .any(of: [.images, .videos]))
+        .onChange(of: photoItems) { items in
+            guard !items.isEmpty else { return }
+            sendPicked(items)
+            photoItems = []
+        }
+        .fileImporter(isPresented: $showingFileImporter,
+                      allowedContentTypes: [.item],
+                      allowsMultipleSelection: false) { result in
+            if case let .success(urls) = result, let url = urls.first {
+                session.sendFile(url)
+            }
+        }
+        .onAppear {
+            if session.pendingQuickFileAction == .photo { showingPhotoPicker = true }
+        }
+        .onChange(of: session.isConnected) { connected in
+            if connected { session.lockComputer() }
+        }
+    }
+
+    private func sendPicked(_ items: [PhotosPickerItem]) {
+        Task {
+            for item in items {
+                guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
+                let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
+                let url = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+                    .appendingPathExtension(ext)
+                do { try data.write(to: url) } catch { continue }
+                await MainActor.run { session.sendFile(url) }
+            }
+        }
     }
 }

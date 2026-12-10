@@ -403,7 +403,7 @@ struct SignalServerConfiguration: Equatable {
     }
 }
 
-enum QuickFileAction { case send, download }
+enum QuickFileAction { case send, download, photo }
 
 final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDelegate {
     private let privacyPreferences = PrivacyPreferences()
@@ -524,6 +524,8 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     @Published private(set) var transferStatus = ""
     /// Set from the recent-device card to open transfer/download immediately after connect.
     @Published var pendingQuickFileAction: QuickFileAction?
+    /// When true the UI shows only the file workspace, never the remote video page.
+    @Published var quickFileActive = false
     @Published private(set) var transferProgress = 0.0
     @Published private(set) var receivedFileURL: URL?
     @Published private(set) var superScreenActive = false
