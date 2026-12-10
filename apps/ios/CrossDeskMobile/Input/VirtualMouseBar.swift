@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 import UIKit
 
 /// The arrow tip and the video pixel underneath it share one normalized target.
@@ -63,44 +63,35 @@ struct VirtualMouseBar: View {
     let finishGripDrag: (Bool) -> Void
 
     // Collapsed by default: a small floating mouse icon (fig 1). Tapping it
-    // expands the full control pad (fig 2/3); the × collapses back. The small
+    // expands the full control pad (fig 2/3); the 脳 collapses back. The small
     // icon itself can be dragged to reposition it.
     @State private var expanded = false
     @GestureState private var iconDrag: CGSize = .zero
 
     var body: some View {
-<<<<<<< HEAD
-        VirtualMouseControls(input: input, dragGrip: dragGrip, finishGripDrag: finishGripDrag)
-            .frame(width: Self.size.width, height: Self.size.height)
-            .reportPrivacyControlFrame()
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18)
-                .strokeBorder(Color(red: 212 / 255, green: 218 / 255, blue: 226 / 255), lineWidth: 0.5)
-                .allowsHitTesting(false))
-            .overlay(alignment: .topLeading) {
-                if shape != 1, let bitmap {
-                    bitmap
-                        .offset(x: arrowOffset.width - bitmap.hotspot.x,
-                                y: arrowOffset.height - Self.pointerLift - bitmap.hotspot.y)
-                        .allowsHitTesting(false)
-                } else if shape != 1 {
-                    let halfSide = RemoteCursorGlyph.side / 2
-                    let offset = RemoteCursorGlyph.hotspotOffset(for: shape)
-                    RemoteCursorGlyph(shape: shape)
-                        .offset(x: arrowOffset.width + offset.x - halfSide,
-                                y: arrowOffset.height - Self.pointerLift + offset.y - halfSide)
-                        .allowsHitTesting(false)
-                }
-=======
         Group {
             if expanded {
-                VirtualMouseControls(input: input, dragGrip: dragGrip)
+                VirtualMouseControls(input: input, dragGrip: dragGrip, finishGripDrag: finishGripDrag)
                     .frame(width: Self.size.width, height: Self.size.height)
                     .background(Color.white, in: RoundedRectangle(cornerRadius: 18))
                     .overlay(RoundedRectangle(cornerRadius: 18)
                         .strokeBorder(Color(red: 212 / 255, green: 218 / 255, blue: 226 / 255), lineWidth: 0.5)
                         .allowsHitTesting(false))
-                    .overlay(alignment: .topLeading) { cursorGlyph }
+                    .overlay(alignment: .topLeading) {
+                        if shape != 1, let bitmap {
+                            bitmap
+                                .offset(x: arrowOffset.width - bitmap.hotspot.x,
+                                        y: arrowOffset.height - Self.pointerLift - bitmap.hotspot.y)
+                                .allowsHitTesting(false)
+                        } else if shape != 1 {
+                            let halfSide = RemoteCursorGlyph.side / 2
+                            let offset = RemoteCursorGlyph.hotspotOffset(for: shape)
+                            RemoteCursorGlyph(shape: shape)
+                                .offset(x: arrowOffset.width + offset.x - halfSide,
+                                        y: arrowOffset.height - Self.pointerLift + offset.y - halfSide)
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .overlay(alignment: .topTrailing) {
                         Button {
                             withAnimation(.easeInOut(duration: 0.15)) { expanded = false }
@@ -120,9 +111,6 @@ struct VirtualMouseBar: View {
                     .background(Circle().fill(Color.black.opacity(0.5)))
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.65), lineWidth: 1))
                     .contentShape(Circle())
-                    // Follow the finger with a cheap transform (no per-frame parent
-                    // relayout), then commit the position once on release. This
-                    // removes the ghosting/jitter from re-rendering every frame.
                     .offset(iconDrag)
                     .gesture(
                         DragGesture(minimumDistance: 6)
@@ -132,7 +120,12 @@ struct VirtualMouseBar: View {
                     .onTapGesture {
                         withAnimation(.easeInOut(duration: 0.15)) { expanded = true }
                     }
->>>>>>> e2a8035c (local mods snapshot (pre-rebase))
+            }
+        }
+        .frame(width: Self.size.width, height: Self.size.height)
+        .reportPrivacyControlFrame()
+        .position(center)
+        .environment(\.layoutDirection, .leftToRight)
             }
         }
         .frame(width: Self.size.width, height: Self.size.height)
@@ -197,7 +190,7 @@ private final class VirtualMouseBarView: UIView {
         gripLine.isUserInteractionEnabled = false
         grip.addSubview(gripLine)
         grip.isAccessibilityElement = true
-        grip.accessibilityLabel = NSLocalizedString("拖动虚拟鼠标", comment: "")
+        grip.accessibilityLabel = NSLocalizedString("鎷栧姩铏氭嫙榧犳爣", comment: "")
         addSubview(grip)
         keys.forEach(addSubview)
         input.didCancel = { [weak self] in
@@ -274,8 +267,8 @@ private final class VirtualMouseKey: UIView {
         isMultipleTouchEnabled = false
         isAccessibilityElement = true
         accessibilityTraits = kind == .wheel ? [.adjustable] : [.button]
-        accessibilityLabel = kind == .left ? NSLocalizedString("鼠标左键", comment: "") : kind == .right ? NSLocalizedString("鼠标右键", comment: "") : NSLocalizedString("鼠标滚轮", comment: "")
-        accessibilityHint = kind == .wheel ? NSLocalizedString("上下滑动，可滑出按键范围", comment: "") : NSLocalizedString("按住并拖动，可滑出按键范围，松开结束拖拽", comment: "")
+        accessibilityLabel = kind == .left ? NSLocalizedString("榧犳爣宸﹂敭", comment: "") : kind == .right ? NSLocalizedString("榧犳爣鍙抽敭", comment: "") : NSLocalizedString("榧犳爣婊氳疆", comment: "")
+        accessibilityHint = kind == .wheel ? NSLocalizedString("涓婁笅婊戝姩锛屽彲婊戝嚭鎸夐敭鑼冨洿", comment: "") : NSLocalizedString("鎸変綇骞舵嫋鍔紝鍙粦鍑烘寜閿寖鍥达紝鏉惧紑缁撴潫鎷栨嫿", comment: "")
         face.isUserInteractionEnabled = false
         face.layer.mask = faceMask
         addSubview(face)
@@ -288,7 +281,7 @@ private final class VirtualMouseKey: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     override func layoutSubviews() {
         super.layoutSubviews()
-        // All three controls keep a 44 × 44 pt hit area; only the wheel's face
+        // All three controls keep a 44 脳 44 pt hit area; only the wheel's face
         // narrows to 18 pt. Empty gutters separate it from the two paddles.
         face.frame = kind == .wheel
             ? CGRect(x: (bounds.width - 18) / 2, y: (bounds.height - 30) / 2, width: 18, height: 30)

@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
@@ -260,11 +260,11 @@ struct RemoteSessionView: View {
         .onPreferenceChange(PrivacyControlFrames.self) { privacyControlFrames = $0 }
         .statusBarHidden(isPhone || hasVerticalSystemBar)
         .persistentSystemOverlays(isPhone ? .hidden : .automatic)
-        .alert(NSLocalizedString("升级提示", comment: ""), isPresented: Binding(
+        .alert(NSLocalizedString("鍗囩骇鎻愮ず", comment: ""), isPresented: Binding(
             get: { !session.privacyScreen.unlockNotice && session.remoteUpdateMessage != nil },
             set: { if !$0 && !session.privacyScreen.unlockNotice { session.dismissRemoteUpdate() } }
         )) {
-            Button(NSLocalizedString("知道了", comment: ""), role: .cancel) { session.dismissRemoteUpdate() }
+            Button(NSLocalizedString("鐭ラ亾浜?, comment: ""), role: .cancel) { session.dismissRemoteUpdate() }
         } message: {
             Text(session.remoteUpdateMessage ?? "")
         }
@@ -389,18 +389,18 @@ struct RemoteSessionView: View {
             Color.black.opacity(0.28).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { }
             VStack(spacing: 0) {
                 VStack(spacing: 12) {
-                    Text(NSLocalizedString("隐私屏已被解锁", comment: "")).font(.headline)
-                    Text(NSLocalizedString("被控端已通过组合键解除隐私屏。点击“锁定”将重新开启隐私屏，并禁止本机使用组合键解锁。", comment: ""))
+                    Text(NSLocalizedString("闅愮灞忓凡琚В閿?, comment: "")).font(.headline)
+                    Text(NSLocalizedString("琚帶绔凡閫氳繃缁勫悎閿В闄ら殣绉佸睆銆傜偣鍑烩€滈攣瀹氣€濆皢閲嶆柊寮€鍚殣绉佸睆锛屽苟绂佹鏈満浣跨敤缁勫悎閿В閿併€?, comment: ""))
                         .font(.subheadline).foregroundStyle(.secondary)
                     let feedback = session.privacyScreen.feedback(at: session.privacyClock)
                     if !feedback.isEmpty { Text(feedback).font(.caption).foregroundStyle(.secondary) }
                 }.padding(24)
                 Divider()
                 HStack(spacing: 0) {
-                    Button(NSLocalizedString("确认", comment: "")) { session.privacyScreen.unlockNotice = false }
+                    Button(NSLocalizedString("纭", comment: "")) { session.privacyScreen.unlockNotice = false }
                         .frame(maxWidth: .infinity, minHeight: 48)
                     Divider().frame(height: 48)
-                    Button(NSLocalizedString("锁定", comment: "")) { session.lockPrivacyScreen() }
+                    Button(NSLocalizedString("閿佸畾", comment: "")) { session.lockPrivacyScreen() }
                         .fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 48)
                         .disabled(session.viewOnly || !session.privacyScreen.canLock(at: session.privacyClock))
                 }
@@ -427,11 +427,11 @@ struct RemoteSessionView: View {
 
                 VStack(spacing: 0) {
                     VStack(spacing: 4) {
-                        Text(NSLocalizedString("断开远程连接？", comment: ""))
+                        Text(NSLocalizedString("鏂紑杩滅▼杩炴帴锛?, comment: ""))
                             .font(.headline)
                             .foregroundStyle(Color.black.opacity(0.9))
 
-                        Text(NSLocalizedString("断开后将返回首页", comment: ""))
+                        Text(NSLocalizedString("鏂紑鍚庡皢杩斿洖棣栭〉", comment: ""))
                             .font(.subheadline)
                             .foregroundStyle(Color.black.opacity(0.55))
                     }
@@ -444,7 +444,7 @@ struct RemoteSessionView: View {
                         disconnectConfirmationVisible = false
                         session.disconnect()
                     } label: {
-                        Text(NSLocalizedString("断开连接", comment: ""))
+                        Text(NSLocalizedString("鏂紑杩炴帴", comment: ""))
                             .font(.body.weight(.semibold))
                             .foregroundStyle(Color.red)
                             .frame(maxWidth: .infinity)
@@ -458,7 +458,7 @@ struct RemoteSessionView: View {
                             disconnectConfirmationVisible = false
                         }
                     } label: {
-                        Text(NSLocalizedString("取消", comment: ""))
+                        Text(NSLocalizedString("鍙栨秷", comment: ""))
                             .font(.body.weight(.semibold))
                             .foregroundStyle(Color.blue)
                             .frame(maxWidth: .infinity)
@@ -483,9 +483,6 @@ struct RemoteSessionView: View {
         .ignoresSafeArea()
     }
 
-<<<<<<< HEAD
-    private func floatingStatusControls(mouseLayout: VirtualMouseLayout?) -> some View {
-=======
     /// Floating "使用面容ID解锁电脑" pill over the remote lock screen (UU-style).
     private var unlockBannerOverlay: some View {
         VStack {
@@ -510,8 +507,7 @@ struct RemoteSessionView: View {
         .allowsHitTesting(true)
     }
 
-    private func floatingStatusControls(mouseLayout: VirtualMouseLayout?, keyboardLift: CGFloat) -> some View {
->>>>>>> e2a8035c (local mods snapshot (pre-rebase))
+    private func floatingStatusControls(mouseLayout: VirtualMouseLayout?) -> some View {
         // Keep the orb and expanded menu inside the safe area so their initial
         // positions and drag bounds clear the Dynamic Island in either orientation.
         GeometryReader { proxy in
@@ -882,7 +878,7 @@ struct RemoteSessionView: View {
                         .foregroundStyle(.white.opacity(0.8))
                         .frame(width: 48, height: 48).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityLabel(NSLocalizedString("知道了", comment: ""))
+                .buttonStyle(.plain).accessibilityLabel(NSLocalizedString("鐭ラ亾浜?, comment: ""))
             }
             .padding(.leading, 14)
             .background {
@@ -1117,8 +1113,8 @@ private struct RemoteComputerKey {
         if let title { return title.replacingOccurrences(of: "\n", with: " ") }
         switch symbol {
         case "shift": return "Shift"
-        case "delete.left": return NSLocalizedString("退格", comment: "")
-        default: return NSLocalizedString("键盘操作", comment: "")
+        case "delete.left": return NSLocalizedString("閫€鏍?, comment: "")
+        default: return NSLocalizedString("閿洏鎿嶄綔", comment: "")
         }
     }
 
@@ -1136,8 +1132,8 @@ private struct RemoteComputerKey {
 }
 
 private enum RemoteComputerKeyboardPage: String, CaseIterable {
-    case input = "字母数字"
-    case controls = "符号功能"
+    case input = "瀛楁瘝鏁板瓧"
+    case controls = "绗﹀彿鍔熻兘"
 
     var rows: [[RemoteComputerKey]] {
         let shift = RemoteComputerKey(symbol: "shift", 0x10, isModifier: true)
@@ -1173,8 +1169,8 @@ private enum RemoteComputerKeyboardPage: String, CaseIterable {
                 [.init("Esc", 0x1B, style: .special), .init("Tab", 0x09, style: .special),
                  .init("Caps", 0x14), .init("Ins", 0x2D), .init("Del", 0x2E),
                  .init("Home", 0x24), .init("End", 0x23)],
-                [shift, .init("←", 0x25), .init("↑", 0x26), .init("↓", 0x28),
-                 .init("→", 0x27), .init("PgUp", 0x21), .init("PgDn", 0x22), backspace]
+                [shift, .init("鈫?, 0x25), .init("鈫?, 0x26), .init("鈫?, 0x28),
+                 .init("鈫?, 0x27), .init("PgUp", 0x21), .init("PgDn", 0x22), backspace]
             ]
         }
     }
@@ -1212,8 +1208,8 @@ private struct RemoteComputerKeyboard: View {
         }
         return keys + [
             .init(RemoteShortcut.modifierName(18, platform: platform), 0x12, isModifier: true),
-            .init(NSLocalizedString("空格", comment: ""), 0x20, width: 2.6),
-            .init(NSLocalizedString("回车", comment: ""), 0x0D, width: 1.4, style: .special)
+            .init(NSLocalizedString("绌烘牸", comment: ""), 0x20, width: 2.6),
+            .init(NSLocalizedString("鍥炶溅", comment: ""), 0x0D, width: 1.4, style: .special)
         ]
     }
 
@@ -1234,7 +1230,7 @@ private struct RemoteComputerKeyboard: View {
                     releaseModifiers()
                     dismiss()
                 },
-                dismissAccessibilityLabel: NSLocalizedString("收起电脑键盘", comment: "")
+                dismissAccessibilityLabel: NSLocalizedString("鏀惰捣鐢佃剳閿洏", comment: "")
             ) {
                 if verticalSizeClass == .compact {
                     pageTabs
@@ -1322,7 +1318,7 @@ private struct RemoteComputerKeyboard: View {
                                     in: RoundedRectangle(cornerRadius: 6))
                         .contentShape(Rectangle())
                 }
-                .accessibilityLabel(String(format: NSLocalizedString("%1$@键盘页", comment: ""), NSLocalizedString(item.rawValue, comment: "")))
+                .accessibilityLabel(String(format: NSLocalizedString("%1$@閿洏椤?, comment: ""), NSLocalizedString(item.rawValue, comment: "")))
                 .accessibilityAddTraits(page == item ? .isSelected : [])
             }
         }
@@ -1479,7 +1475,7 @@ private struct CrossDeskStatusOrb: View {
                         lineWidth: isExpanded ? 2 : 1)
         }
         .compositingGroup()
-        .accessibilityLabel(isExpanded ? NSLocalizedString("收起远程控制菜单", comment: "") : NSLocalizedString("展开远程控制菜单", comment: ""))
+        .accessibilityLabel(isExpanded ? NSLocalizedString("鏀惰捣杩滅▼鎺у埗鑿滃崟", comment: "") : NSLocalizedString("灞曞紑杩滅▼鎺у埗鑿滃崟", comment: ""))
     }
 }
 
@@ -1644,11 +1640,11 @@ private struct FloatingSessionMenu: View {
                 }
             }
         }
-        .alert(NSLocalizedString("使用「合并屏」", comment: ""), isPresented: $superScreenConfirm) {
-            Button(NSLocalizedString("确定", comment: "")) { session.enableSuperScreen() }
-            Button(NSLocalizedString("取消", comment: ""), role: .cancel) {}
+        .alert(NSLocalizedString("浣跨敤銆屽悎骞跺睆銆?, comment: ""), isPresented: $superScreenConfirm) {
+            Button(NSLocalizedString("纭畾", comment: "")) { session.enableSuperScreen() }
+            Button(NSLocalizedString("鍙栨秷", comment: ""), role: .cancel) {}
         } message: {
-            Text(NSLocalizedString("畅享高分辨率、高帧率，所有内容将适配显示至「合并屏」，同时关闭被控端显示屏。", comment: ""))
+            Text(NSLocalizedString("鐣呬韩楂樺垎杈ㄧ巼銆侀珮甯х巼锛屾墍鏈夊唴瀹瑰皢閫傞厤鏄剧ず鑷炽€屽悎骞跺睆銆嶏紝鍚屾椂鍏抽棴琚帶绔樉绀哄睆銆?, comment: ""))
         }
         .sheet(isPresented: $showMultiDisplay) {
             SuperScreenManageView(session: session)
@@ -1677,8 +1673,8 @@ private struct FloatingSessionMenu: View {
                         .frame(width: 28, height: 32)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(NSLocalizedString("返回控制栏", comment: ""))
-                Text(page == .videoSettings ? NSLocalizedString("画面设置", comment: "") : NSLocalizedString("网络状态", comment: ""))
+                .accessibilityLabel(NSLocalizedString("杩斿洖鎺у埗鏍?, comment: ""))
+                Text(page == .videoSettings ? NSLocalizedString("鐢婚潰璁剧疆", comment: "") : NSLocalizedString("缃戠粶鐘舵€?, comment: ""))
                     .font(.subheadline.weight(.semibold))
             } else {
                 Circle()
@@ -1695,7 +1691,7 @@ private struct FloatingSessionMenu: View {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(NSLocalizedString("关闭控制栏", comment: ""))
+            .accessibilityLabel(NSLocalizedString("鍏抽棴鎺у埗鏍?, comment: ""))
         }
 
         if page == .videoSettings, !session.videoSettingsFeedback.isEmpty {
@@ -1723,7 +1719,7 @@ private struct FloatingSessionMenu: View {
             VStack(spacing: 9) {
                 LazyVGrid(columns: columns, spacing: 7) {
                     if session.isConnected {
-                        FloatingControlButton(title: NSLocalizedString("仅观看", comment: ""),
+                        FloatingControlButton(title: NSLocalizedString("浠呰鐪?, comment: ""),
                                               icon: Image(systemName: "display").overlay {
                                                   Image(systemName: "eye.fill")
                                                       .font(.system(size: 8))
@@ -1733,30 +1729,30 @@ private struct FloatingSessionMenu: View {
                                               selected: session.viewOnly, action: toggleViewOnly)
                     }
                     if session.isConnected && !session.viewOnly {
-                        FloatingControlButton(title: gameActive ? NSLocalizedString("退出游戏模式", comment: "") : NSLocalizedString("游戏模式", comment: ""),
+                        FloatingControlButton(title: gameActive ? NSLocalizedString("閫€鍑烘父鎴忔ā寮?, comment: "") : NSLocalizedString("娓告垙妯″紡", comment: ""),
                                               symbol: "gamecontroller", selected: gameActive, action: toggleGame)
                         if gameActive {
-                            FloatingControlButton(title: NSLocalizedString("编辑游戏按键", comment: ""),
+                            FloatingControlButton(title: NSLocalizedString("缂栬緫娓告垙鎸夐敭", comment: ""),
                                                   symbol: "gearshape", action: editGameControls)
                         }
                     }
                     if !session.viewOnly && !gameActive {
-                        FloatingControlButton(title: NSLocalizedString("键盘", comment: ""), symbol: "keyboard",
+                        FloatingControlButton(title: NSLocalizedString("閿洏", comment: ""), symbol: "keyboard",
                                               action: showKeyboard)
                     }
                     if !session.viewOnly && session.supportsNativeTouch {
-                        FloatingControlButton(title: NSLocalizedString("原生触控", comment: ""),
+                        FloatingControlButton(title: NSLocalizedString("鍘熺敓瑙︽帶", comment: ""),
                                               symbol: "hand.point.up.left", selected: session.nativeTouchEnabled) {
                             releaseMouse()
                             session.editSessionPreferences { $0.nativeTouch.toggle() }
                         }
                     }
                     if !session.viewOnly && !gameActive {
-                        FloatingControlButton(title: session.preferences.virtualMouseVisible ? NSLocalizedString("收起鼠标", comment: "") : NSLocalizedString("虚拟鼠标", comment: ""),
+                        FloatingControlButton(title: session.preferences.virtualMouseVisible ? NSLocalizedString("鏀惰捣榧犳爣", comment: "") : NSLocalizedString("铏氭嫙榧犳爣", comment: ""),
                                               symbol: "computermouse", action: toggleMouse)
                         if !session.nativeTouchEnabled {
                             FloatingControlButton(
-                                title: session.preferences.mouseControlMode == .relative ? NSLocalizedString("相对鼠标", comment: "") : NSLocalizedString("绝对鼠标", comment: ""),
+                                title: session.preferences.mouseControlMode == .relative ? NSLocalizedString("鐩稿榧犳爣", comment: "") : NSLocalizedString("缁濆榧犳爣", comment: ""),
                                 symbol: "computermouse",
                                 action: {
                                     session.editSessionPreferences { profile in
@@ -1780,11 +1776,11 @@ private struct FloatingSessionMenu: View {
                             }
                         }
                     } label: {
-                        FloatingControlLabel(title: NSLocalizedString("显示器", comment: ""), icon: Image(systemName: "display"))
+                        FloatingControlLabel(title: NSLocalizedString("鏄剧ず鍣?, comment: ""), icon: Image(systemName: "display"))
                     }
                     .buttonStyle(.plain)
 
-                    FloatingControlButton(title: session.superScreenActive ? NSLocalizedString("合并屏·使用中", comment: "") : NSLocalizedString("合并屏", comment: ""),
+                    FloatingControlButton(title: session.superScreenActive ? NSLocalizedString("鍚堝苟灞徛蜂娇鐢ㄤ腑", comment: "") : NSLocalizedString("鍚堝苟灞?, comment: ""),
                                           symbol: "rectangle.on.rectangle", selected: session.superScreenActive) {
                         if session.superScreenActive {
                             showMultiDisplay = true
@@ -1793,50 +1789,50 @@ private struct FloatingSessionMenu: View {
                         }
                     }
 
-                    FloatingControlButton(title: NSLocalizedString("自动旋转屏幕", comment: ""),
+                    FloatingControlButton(title: NSLocalizedString("鑷姩鏃嬭浆灞忓箷", comment: ""),
                                           symbol: "rotate.right", selected: session.preferences.autoRotate) {
                         session.editSessionPreferences { $0.autoRotate.toggle() }
                     }
-                    FloatingControlButton(title: NSLocalizedString("画面设置", comment: ""), symbol: "slider.horizontal.3") {
+                    FloatingControlButton(title: NSLocalizedString("鐢婚潰璁剧疆", comment: ""), symbol: "slider.horizontal.3") {
                         page = .videoSettings
                     }
                     FloatingControlButton(
-                        title: session.audioEnabled ? NSLocalizedString("声音", comment: "") : NSLocalizedString("静音", comment: ""),
+                        title: session.audioEnabled ? NSLocalizedString("澹伴煶", comment: "") : NSLocalizedString("闈欓煶", comment: ""),
                         symbol: session.audioEnabled ? "speaker.wave.2" : "speaker.slash",
                         action: session.toggleAudio
                     )
                     if !session.viewOnly && session.supportsMicrophone {
                         FloatingControlButton(
-                            title: NSLocalizedString(session.microphoneSharing ? "停止共享麦克风" :
-                                session.microphoneRequest != 0 ? "连接中…" : "共享麦克风", comment: ""),
+                            title: NSLocalizedString(session.microphoneSharing ? "鍋滄鍏变韩楹﹀厠椋? :
+                                session.microphoneRequest != 0 ? "杩炴帴涓€? : "鍏变韩楹﹀厠椋?, comment: ""),
                             symbol: "mic", selected: session.microphoneSharing, action: session.toggleMicrophone)
                     }
                     if !session.viewOnly {
-                        FloatingControlButton(title: NSLocalizedString("发送文件", comment: ""),
+                        FloatingControlButton(title: NSLocalizedString("鍙戦€佹枃浠?, comment: ""),
                                               symbol: "folder.badge.plus", action: chooseFile)
                     }
                     if !session.viewOnly, session.isConnected {
-                        FloatingControlButton(title: NSLocalizedString("从电脑下载", comment: ""),
+                        FloatingControlButton(title: NSLocalizedString("浠庣數鑴戜笅杞?, comment: ""),
                                               symbol: "arrow.down.circle", action: chooseDownload)
                     }
                     if session.isConnected {
-                        FloatingControlButton(title: NSLocalizedString("密码设置", comment: ""),
+                        FloatingControlButton(title: NSLocalizedString("瀵嗙爜璁剧疆", comment: ""),
                                               symbol: "faceid", action: chooseUnlockSettings)
                     }
                     if session.isConnected, session.unlock.configured {
-                        FloatingControlButton(title: NSLocalizedString("面容ID解锁", comment: ""),
+                        FloatingControlButton(title: NSLocalizedString("闈㈠ID瑙ｉ攣", comment: ""),
                                               symbol: "lock.open.fill", action: { session.unlock.unlock() })
                     }
                     if session.isConnected, !session.viewOnly, session.remotePlatform == .windows {
-                        FloatingControlButton(title: NSLocalizedString("锁定", comment: ""),
+                        FloatingControlButton(title: NSLocalizedString("閿佸畾", comment: ""),
                                               symbol: "lock.fill", action: session.lockComputer)
                     }
-                    FloatingControlButton(title: NSLocalizedString("网络状态", comment: ""), symbol: "chart.bar.xaxis") {
+                    FloatingControlButton(title: NSLocalizedString("缃戠粶鐘舵€?, comment: ""), symbol: "chart.bar.xaxis") {
                         endpointsExpanded = false
                         page = .networkStats
                     }
                     if !session.viewOnly {
-                        FloatingControlButton(title: NSLocalizedString("剪贴板", comment: ""), symbol: "doc.on.clipboard",
+                        FloatingControlButton(title: NSLocalizedString("鍓创鏉?, comment: ""), symbol: "doc.on.clipboard",
                                               action: session.sendClipboard)
                     }
                     if !session.viewOnly && session.privacyScreen.desktopAvailable {
@@ -1848,9 +1844,9 @@ private struct FloatingSessionMenu: View {
                         )
                         .disabled(!session.isConnected || !session.privacyScreen.canToggle(at: session.privacyClock))
                         .opacity(session.isConnected && session.privacyScreen.canToggle(at: session.privacyClock) ? 1 : 0.45)
-                        .accessibilityLabel(NSLocalizedString("隐私屏", comment: ""))
+                        .accessibilityLabel(NSLocalizedString("闅愮灞?, comment: ""))
                         .accessibilityValue(session.privacyScreen.status(at: session.privacyClock))
-                        .accessibilityHint(session.privacyScreen.active ? NSLocalizedString("关闭隐私屏", comment: "") : NSLocalizedString("开启隐私屏", comment: ""))
+                        .accessibilityHint(session.privacyScreen.active ? NSLocalizedString("鍏抽棴闅愮灞?, comment: "") : NSLocalizedString("寮€鍚殣绉佸睆", comment: ""))
                     }
                 }
 
@@ -1893,7 +1889,7 @@ private struct FloatingSessionMenu: View {
 
     private var disconnectButton: some View {
         Button(role: .destructive, action: disconnect) {
-            Text(NSLocalizedString("断开连接", comment: ""))
+            Text(NSLocalizedString("鏂紑杩炴帴", comment: ""))
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .frame(height: 34)
@@ -1952,12 +1948,12 @@ private struct FloatingNetworkStatistics: View {
     var body: some View {
         VStack(spacing: 10) {
             VStack(spacing: 0) {
-                trafficRow("", inbound: NSLocalizedString("接收", comment: ""), outbound: NSLocalizedString("发送", comment: ""), loss: NSLocalizedString("丢包率", comment: ""))
+                trafficRow("", inbound: NSLocalizedString("鎺ユ敹", comment: ""), outbound: NSLocalizedString("鍙戦€?, comment: ""), loss: NSLocalizedString("涓㈠寘鐜?, comment: ""))
                     .foregroundStyle(.secondary)
-                trafficRow(NSLocalizedString("视频", comment: ""), statistics: snapshot.report?.video)
-                trafficRow(NSLocalizedString("音频", comment: ""), statistics: snapshot.report?.audio)
-                trafficRow(NSLocalizedString("数据", comment: ""), statistics: snapshot.report?.data)
-                trafficRow(NSLocalizedString("合计", comment: ""), statistics: snapshot.report?.total)
+                trafficRow(NSLocalizedString("瑙嗛", comment: ""), statistics: snapshot.report?.video)
+                trafficRow(NSLocalizedString("闊抽", comment: ""), statistics: snapshot.report?.audio)
+                trafficRow(NSLocalizedString("鏁版嵁", comment: ""), statistics: snapshot.report?.data)
+                trafficRow(NSLocalizedString("鍚堣", comment: ""), statistics: snapshot.report?.total)
                     .fontWeight(.semibold)
                     .background(Color.blue.opacity(0.07), in: RoundedRectangle(cornerRadius: 5))
             }
@@ -1966,16 +1962,16 @@ private struct FloatingNetworkStatistics: View {
             Divider()
 
             VStack(spacing: 7) {
-                detail(NSLocalizedString("帧率", comment: ""), value: "\(snapshot.framesPerSecond) FPS")
-                detail(NSLocalizedString("分辨率", comment: ""), value: resolution)
-                detail(NSLocalizedString("画面延时", comment: ""), value: RemoteNetworkSnapshot.latency(snapshot.videoLatencyMilliseconds))
-                detail(NSLocalizedString("连接延时（RTT）", comment: ""), value: RemoteNetworkSnapshot.latency(snapshot.rttMilliseconds))
+                detail(NSLocalizedString("甯х巼", comment: ""), value: "\(snapshot.framesPerSecond) FPS")
+                detail(NSLocalizedString("鍒嗚鲸鐜?, comment: ""), value: resolution)
+                detail(NSLocalizedString("鐢婚潰寤舵椂", comment: ""), value: RemoteNetworkSnapshot.latency(snapshot.videoLatencyMilliseconds))
+                detail(NSLocalizedString("杩炴帴寤舵椂锛圧TT锛?, comment: ""), value: RemoteNetworkSnapshot.latency(snapshot.rttMilliseconds))
                 if let report = snapshot.report, report.hasDirectEndpoints {
                     Button {
                         endpointsExpanded.toggle()
                     } label: {
                         HStack(spacing: 4) {
-                            Text(NSLocalizedString("连接方式", comment: "")).foregroundStyle(.secondary)
+                            Text(NSLocalizedString("杩炴帴鏂瑰紡", comment: "")).foregroundStyle(.secondary)
                             Spacer(minLength: 8)
                             Text(snapshot.connectionMode)
                             Image(systemName: endpointsExpanded ? "chevron.down" : "chevron.right")
@@ -1984,27 +1980,27 @@ private struct FloatingNetworkStatistics: View {
                         .contentShape(Rectangle())
                     }
                     if endpointsExpanded {
-                        detail(NSLocalizedString("本端地址", comment: ""), value: report.localEndpoint)
-                        detail(NSLocalizedString("对端地址", comment: ""), value: report.remoteEndpoint)
+                        detail(NSLocalizedString("鏈鍦板潃", comment: ""), value: report.localEndpoint)
+                        detail(NSLocalizedString("瀵圭鍦板潃", comment: ""), value: report.remoteEndpoint)
                     }
                 } else {
-                    detail(NSLocalizedString("连接方式", comment: ""), value: snapshot.connectionMode)
+                    detail(NSLocalizedString("杩炴帴鏂瑰紡", comment: ""), value: snapshot.connectionMode)
                 }
                 HStack {
-                    Text(NSLocalizedString("媒体加密", comment: ""))
+                    Text(NSLocalizedString("濯掍綋鍔犲瘑", comment: ""))
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 8)
                     if let report = snapshot.report {
-                        Label(report.srtpActive ? NSLocalizedString("SRTP 已启用", comment: "") : NSLocalizedString("未启用", comment: ""),
+                        Label(report.srtpActive ? NSLocalizedString("SRTP 宸插惎鐢?, comment: "") : NSLocalizedString("鏈惎鐢?, comment: ""),
                               systemImage: report.srtpActive ? "lock.shield" : "lock.open")
                             .foregroundStyle(report.srtpActive ? Color.green : Color.secondary)
                     } else {
-                        Text("—")
+                        Text("鈥?)
                     }
                 }
                 .accessibilityElement(children: .combine)
-                codec(NSLocalizedString("被控端编码器", comment: ""), value: snapshot.remoteVideoEncoder)
-                codec(NSLocalizedString("控制端解码器", comment: ""), value: snapshot.localVideoDecoder)
+                codec(NSLocalizedString("琚帶绔紪鐮佸櫒", comment: ""), value: snapshot.remoteVideoEncoder)
+                codec(NSLocalizedString("鎺у埗绔В鐮佸櫒", comment: ""), value: snapshot.localVideoDecoder)
             }
             .font(.caption.monospacedDigit())
         }
@@ -2012,8 +2008,8 @@ private struct FloatingNetworkStatistics: View {
     }
 
     private var resolution: String {
-        guard frameSize.width > 0, frameSize.height > 0 else { return "—" }
-        return "\(Int(frameSize.width)) × \(Int(frameSize.height))"
+        guard frameSize.width > 0, frameSize.height > 0 else { return "鈥? }
+        return "\(Int(frameSize.width)) 脳 \(Int(frameSize.height))"
     }
 
     private func detail(_ title: String, value: String) -> some View {
@@ -2028,7 +2024,7 @@ private struct FloatingNetworkStatistics: View {
     private func codec(_ title: String, value: String) -> some View {
         HStack(spacing: 8) {
             Text(title).foregroundStyle(.secondary).fixedSize()
-            ScrollingCodecName(value: value.isEmpty ? "—" : value)
+            ScrollingCodecName(value: value.isEmpty ? "鈥? : value)
         }
         .accessibilityElement(children: .combine)
     }
@@ -2038,7 +2034,7 @@ private struct FloatingNetworkStatistics: View {
                    inbound: RemoteNetworkSnapshot.bitrate(statistics?.inboundBitrate),
                    outbound: RemoteNetworkSnapshot.bitrate(statistics?.outboundBitrate),
                    loss: RemoteNetworkSnapshot.lossRate(statistics?.lossRate))
-            .accessibilityLabel(String(format: NSLocalizedString("%1$@，接收 %2$@，发送 %3$@，丢包率 %4$@", comment: ""), String(describing: title), String(describing: RemoteNetworkSnapshot.bitrate(statistics?.inboundBitrate)), String(describing: RemoteNetworkSnapshot.bitrate(statistics?.outboundBitrate)), String(describing: RemoteNetworkSnapshot.lossRate(statistics?.lossRate))))
+            .accessibilityLabel(String(format: NSLocalizedString("%1$@锛屾帴鏀?%2$@锛屽彂閫?%3$@锛屼涪鍖呯巼 %4$@", comment: ""), String(describing: title), String(describing: RemoteNetworkSnapshot.bitrate(statistics?.inboundBitrate)), String(describing: RemoteNetworkSnapshot.bitrate(statistics?.outboundBitrate)), String(describing: RemoteNetworkSnapshot.lossRate(statistics?.lossRate))))
     }
 
     private func trafficRow(_ title: String, inbound: String,
@@ -2068,13 +2064,13 @@ private struct FloatingVideoSettings: View {
 
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
-                Text(NSLocalizedString("被控端分辨率", comment: ""))
+                Text(NSLocalizedString("琚帶绔垎杈ㄧ巼", comment: ""))
                     .font(.caption).foregroundStyle(.secondary)
                 Button {
                     showingResolutions = true
                 } label: {
                     HStack {
-                        Text(display?.current.label ?? NSLocalizedString("设备不支持", comment: ""))
+                        Text(display?.current.label ?? NSLocalizedString("璁惧涓嶆敮鎸?, comment: ""))
                         Spacer()
                         Image(systemName: "chevron.forward")
                             .accessibilityHidden(true)
@@ -2084,22 +2080,22 @@ private struct FloatingVideoSettings: View {
                 }
                 .disabled(!canChooseResolution)
                 if session.displayResolutions.pending {
-                    Text(NSLocalizedString("等待电脑端确认…", comment: "")).font(.caption).foregroundStyle(.secondary)
+                    Text(NSLocalizedString("绛夊緟鐢佃剳绔‘璁も€?, comment: "")).font(.caption).foregroundStyle(.secondary)
                 } else if session.displayResolutions.failed {
-                    Text(NSLocalizedString("调整失败，请重试。", comment: "")).font(.caption).foregroundStyle(.secondary)
+                    Text(NSLocalizedString("璋冩暣澶辫触锛岃閲嶈瘯銆?, comment: "")).font(.caption).foregroundStyle(.secondary)
                 }
             }
-            settingRow(NSLocalizedString("画面质量", comment: ""), options: [NSLocalizedString("低", comment: ""), NSLocalizedString("中", comment: ""), NSLocalizedString("高", comment: "")],
+            settingRow(NSLocalizedString("鐢婚潰璐ㄩ噺", comment: ""), options: [NSLocalizedString("浣?, comment: ""), NSLocalizedString("涓?, comment: ""), NSLocalizedString("楂?, comment: "")],
                        values: [0, 1, 2], selection: Binding(
                         get: { session.videoSettings.selection.quality },
                         set: { session.updateVideoSettings(quality: $0) }
                        ))
-            settingRow(NSLocalizedString("画面采集帧率", comment: ""), options: session.videoSettings.frameRates.map { "\($0) fps" },
+            settingRow(NSLocalizedString("鐢婚潰閲囬泦甯х巼", comment: ""), options: session.videoSettings.frameRates.map { "\($0) fps" },
                        values: session.videoSettings.frameRates, selection: Binding(
                         get: { session.videoSettings.selection.frameRate },
                         set: { session.updateVideoSettings(frameRate: $0) }
                        ))
-            settingRow(NSLocalizedString("画面偏好", comment: ""), options: VideoAdaptationPolicy.allCases.map(\.title),
+            settingRow(NSLocalizedString("鐢婚潰鍋忓ソ", comment: ""), options: VideoAdaptationPolicy.allCases.map(\.title),
                        values: VideoAdaptationPolicy.allCases.map { $0.bridgeValue.rawValue },
                        selection: Binding(
                         get: { session.videoSettings.selection.preference },
@@ -2157,11 +2153,11 @@ private struct DisplayResolutionList: View {
                 }
                 .accessibilityAddTraits(mode == display.current ? .isSelected : [])
             }
-            .navigationTitle(NSLocalizedString("被控端分辨率", comment: ""))
+            .navigationTitle(NSLocalizedString("琚帶绔垎杈ㄧ巼", comment: ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("取消", comment: "")) { dismiss() }
+                    Button(NSLocalizedString("鍙栨秷", comment: "")) { dismiss() }
                 }
             }
         }
@@ -2384,18 +2380,18 @@ private struct RemoteIBeamShape: Shape {
 
 // MARK: - "Download from computer" browser sheet
 //
-// Layout mirrors UU Remote's "从电脑下载文件到手机": quick-paths screen, then a
-// per-folder list with folder/file rows, checkbox multi-select, 全选 and a
+// Layout mirrors UU Remote's "浠庣數鑴戜笅杞芥枃浠跺埌鎵嬫満": quick-paths screen, then a
+// per-folder list with folder/file rows, checkbox multi-select, 鍏ㄩ€?and a
 // download bar. Navigation is a manual path stack (back chevron pops one level,
-// X closes the sheet). The sheet observes only RemoteFileBrowser — never the
-// session — so 30 fps video frames cannot re-render (and swallow taps in) the list.
+// X closes the sheet). The sheet observes only RemoteFileBrowser 鈥?never the
+// session 鈥?so 30 fps video frames cannot re-render (and swallow taps in) the list.
 struct RemoteFileBrowserView: View {
     @ObservedObject var browser: RemoteFileBrowser
     @Environment(\.dismiss) private var dismiss
     @State private var stack: [String] = ["D:\\Data"]
 
     private var title: String {
-        guard let top = stack.last else { return NSLocalizedString("选择要下载的文件", comment: "") }
+        guard let top = stack.last else { return NSLocalizedString("閫夋嫨瑕佷笅杞界殑鏂囦欢", comment: "") }
         return RemoteFileBrowser.displayName(top)
     }
 
@@ -2426,13 +2422,13 @@ struct RemoteFileBrowserView: View {
                     Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(NSLocalizedString("返回上级", comment: ""))
+                .accessibilityLabel(NSLocalizedString("杩斿洖涓婄骇", comment: ""))
             }
             Button { dismiss() } label: {
                 Image(systemName: "xmark").font(.system(size: 18, weight: .semibold))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(NSLocalizedString("关闭", comment: ""))
+            .accessibilityLabel(NSLocalizedString("鍏抽棴", comment: ""))
             Spacer(minLength: 6)
             Text(title).font(.headline).lineLimit(1)
             Spacer(minLength: 6)
@@ -2477,12 +2473,12 @@ private struct RemoteDirectoryListView: View {
     var body: some View {
         VStack(spacing: 0) {
             if model.loading && model.entries.isEmpty {
-                ProgressView(NSLocalizedString("正在读取…", comment: ""))
+                ProgressView(NSLocalizedString("姝ｅ湪璇诲彇鈥?, comment: ""))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = model.errorMessage, model.entries.isEmpty {
                 errorView(error)
             } else if model.entries.isEmpty {
-                Text(NSLocalizedString("此文件夹为空", comment: ""))
+                Text(NSLocalizedString("姝ゆ枃浠跺す涓虹┖", comment: ""))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -2551,14 +2547,14 @@ private struct RemoteDirectoryListView: View {
 
     private var actionBar: some View {
         HStack(spacing: 12) {
-            Button(NSLocalizedString("全选", comment: "")) {
+            Button(NSLocalizedString("鍏ㄩ€?, comment: "")) {
                 let all = Set(model.entries.filter { !$0.isDirectory }.map { $0.path })
                 if !all.isEmpty && model.selection == all { model.clearSelection() }
                 else { model.selectAllFiles() }
             }
             .disabled(!model.hasFiles)
 
-            Text(String(format: NSLocalizedString("已选 %1$@", comment: ""),
+            Text(String(format: NSLocalizedString("宸查€?%1$@", comment: ""),
                         String(describing: model.selectedPaths.count)))
                 .font(.caption).foregroundStyle(.secondary)
 
@@ -2568,7 +2564,7 @@ private struct RemoteDirectoryListView: View {
                 browser.download(paths: model.selectedPaths)
                 model.clearSelection()
             } label: {
-                Label(String(format: NSLocalizedString("下载（%1$@）", comment: ""),
+                Label(String(format: NSLocalizedString("涓嬭浇锛?1$@锛?, comment: ""),
                              String(describing: model.selectedPaths.count)),
                       systemImage: "arrow.down.circle.fill")
                     .font(.body.weight(.semibold))
@@ -2585,7 +2581,7 @@ private struct RemoteDirectoryListView: View {
             Image(systemName: "exclamationmark.triangle")
                 .font(.largeTitle).foregroundStyle(.secondary)
             Text(error).multilineTextAlignment(.center).foregroundStyle(.secondary)
-            Button(NSLocalizedString("重试", comment: "")) { model.reload() }
+            Button(NSLocalizedString("閲嶈瘯", comment: "")) { model.reload() }
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2612,7 +2608,7 @@ private struct RemoteQuickPathsView: View {
     var body: some View {
         Group {
             if model.loading && model.items.isEmpty {
-                ProgressView(NSLocalizedString("正在读取…", comment: ""))
+                ProgressView(NSLocalizedString("姝ｅ湪璇诲彇鈥?, comment: ""))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List {
@@ -2633,7 +2629,7 @@ private struct RemoteQuickPathsView: View {
                             .buttonStyle(.plain)
                         }
                     } header: {
-                        Text(NSLocalizedString("快捷路径", comment: ""))
+                        Text(NSLocalizedString("蹇嵎璺緞", comment: ""))
                     }
                 }
                 .listStyle(.plain)
@@ -2644,7 +2640,7 @@ private struct RemoteQuickPathsView: View {
 
     private static func icon(_ item: RemoteQuickPathsModel.Item) -> String {
         let name = item.name
-        if name.hasPrefix("OS (") || name.hasPrefix("DATA (") || name.hasPrefix("磁盘") {
+        if name.hasPrefix("OS (") || name.hasPrefix("DATA (") || name.hasPrefix("纾佺洏") {
             return "externaldrive.fill"
         }
         return "folder.fill"
@@ -2669,19 +2665,19 @@ struct AutoUnlockSettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    SecureField(NSLocalizedString("Windows 开机密码", comment: ""), text: $password)
+                    SecureField(NSLocalizedString("Windows 寮€鏈哄瘑鐮?, comment: ""), text: $password)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .textContentType(.password)
-                    Toggle(NSLocalizedString("使用面容ID自动输入", comment: ""), isOn: $faceID)
+                    Toggle(NSLocalizedString("浣跨敤闈㈠ID鑷姩杈撳叆", comment: ""), isOn: $faceID)
                         .disabled(password.isEmpty && !unlock.configured)
                 } header: {
-                    Text(NSLocalizedString("自动解锁被控端", comment: ""))
+                    Text(NSLocalizedString("鑷姩瑙ｉ攣琚帶绔?, comment: ""))
                 } footer: {
-                    Text(NSLocalizedString("密码仅加密保存在本机 Keychain，用于在锁屏界面自动输入解锁，不会上传。仅支持英文、数字与常用符号组成的开机密码。", comment: ""))
+                    Text(NSLocalizedString("瀵嗙爜浠呭姞瀵嗕繚瀛樺湪鏈満 Keychain锛岀敤浜庡湪閿佸睆鐣岄潰鑷姩杈撳叆瑙ｉ攣锛屼笉浼氫笂浼犮€備粎鏀寔鑻辨枃銆佹暟瀛椾笌甯哥敤绗﹀彿缁勬垚鐨勫紑鏈哄瘑鐮併€?, comment: ""))
                 }
                 Section {
-                    Button(NSLocalizedString("保存", comment: "")) {
+                    Button(NSLocalizedString("淇濆瓨", comment: "")) {
                         unlock.save(password, faceID: faceID)
                         password = ""
                         if unlock.configured { dismiss() }
@@ -2692,7 +2688,7 @@ struct AutoUnlockSettingsView: View {
                             unlock.clear()
                             dismiss()
                         } label: {
-                            Text(NSLocalizedString("清除已保存的密码", comment: ""))
+                            Text(NSLocalizedString("娓呴櫎宸蹭繚瀛樼殑瀵嗙爜", comment: ""))
                         }
                     }
                 }
@@ -2700,11 +2696,11 @@ struct AutoUnlockSettingsView: View {
                     Section { Text(unlock.status).font(.caption).foregroundStyle(.secondary) }
                 }
             }
-            .navigationTitle(NSLocalizedString("密码设置", comment: ""))
+            .navigationTitle(NSLocalizedString("瀵嗙爜璁剧疆", comment: ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("关闭", comment: "")) { dismiss() }
+                    Button(NSLocalizedString("鍏抽棴", comment: "")) { dismiss() }
                 }
             }
         }
@@ -2712,7 +2708,7 @@ struct AutoUnlockSettingsView: View {
     }
 }
 
-// MARK: - Super screen management sheet (图八)
+// MARK: - Super screen management sheet (鍥惧叓)
 
 struct SuperScreenManageView: View {
     @ObservedObject var session: RemoteSessionModel
@@ -2721,9 +2717,9 @@ struct SuperScreenManageView: View {
     private var sizeLabel: String {
         let size = session.superScreenSize
         if size.width > 0 && size.height > 0 {
-            return "\(Int(size.width)) × \(Int(size.height))"
+            return "\(Int(size.width)) 脳 \(Int(size.height))"
         }
-        return NSLocalizedString("跟随当前显示屏", comment: "")
+        return NSLocalizedString("璺熼殢褰撳墠鏄剧ず灞?, comment: "")
     }
 
     var body: some View {
@@ -2732,35 +2728,35 @@ struct SuperScreenManageView: View {
                 Section {
                     HStack(spacing: 10) {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
-                        Text(NSLocalizedString("合并屏", comment: "")).font(.body)
+                        Text(NSLocalizedString("鍚堝苟灞?, comment: "")).font(.body)
                     }
                     HStack {
-                        Text(NSLocalizedString("分辨率", comment: ""))
+                        Text(NSLocalizedString("鍒嗚鲸鐜?, comment: ""))
                         Spacer()
                         Text(sizeLabel).foregroundStyle(.secondary)
                     }
                     HStack {
-                        Text(NSLocalizedString("缩放", comment: ""))
+                        Text(NSLocalizedString("缂╂斁", comment: ""))
                         Spacer()
                         Text("100%").foregroundStyle(.secondary)
                     }
                 } header: {
-                    Text(NSLocalizedString("多显示屏管理", comment: ""))
+                    Text(NSLocalizedString("澶氭樉绀哄睆绠＄悊", comment: ""))
                 }
                 Section {
                     Button(role: .destructive) {
                         session.exitSuperScreen()
                         dismiss()
                     } label: {
-                        Text(NSLocalizedString("退出合并屏", comment: ""))
+                        Text(NSLocalizedString("閫€鍑哄悎骞跺睆", comment: ""))
                     }
                 }
             }
-            .navigationTitle(NSLocalizedString("多显示屏管理", comment: ""))
+            .navigationTitle(NSLocalizedString("澶氭樉绀哄睆绠＄悊", comment: ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("关闭", comment: "")) { dismiss() }
+                    Button(NSLocalizedString("鍏抽棴", comment: "")) { dismiss() }
                 }
             }
         }
