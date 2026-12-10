@@ -6,6 +6,7 @@ on:
 jobs:
   build-macos-x64:
     runs-on: macos-15-intel
+    timeout-minutes: 90
     env:
       CROSSDESK_VERSION_ARG: "1.7.9-1-20261209"
     steps:
