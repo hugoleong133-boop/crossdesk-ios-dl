@@ -126,12 +126,6 @@ struct VirtualMouseBar: View {
         .reportPrivacyControlFrame()
         .position(center)
         .environment(\.layoutDirection, .leftToRight)
-            }
-        }
-        .frame(width: Self.size.width, height: Self.size.height)
-        .reportPrivacyControlFrame()
-        .position(center)
-        .environment(\.layoutDirection, .leftToRight)
     }
 
     @ViewBuilder private var cursorGlyph: some View {

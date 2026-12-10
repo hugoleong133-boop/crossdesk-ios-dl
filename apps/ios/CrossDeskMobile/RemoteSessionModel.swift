@@ -1,4 +1,4 @@
-﻿import AVFoundation
+import AVFoundation
 import CoreImage
 import CoreVideo
 import Foundation
@@ -22,17 +22,17 @@ enum MouseControlMode: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .absolute: return NSLocalizedString("缁濆浣嶇疆", comment: "")
-        case .relative: return NSLocalizedString("鐩稿浣嶇疆", comment: "")
+        case .absolute: return NSLocalizedString("绝对位置", comment: "")
+        case .relative: return NSLocalizedString("相对位置", comment: "")
         }
     }
 
     var detail: String {
         switch self {
         case .absolute:
-            return NSLocalizedString("瑙︽懜浣嶇疆鐩存帴瀵瑰簲杩滅灞忓箷浣嶇疆锛岄€傚悎蹇€熷畾浣嶃€?, comment: "")
+            return NSLocalizedString("触摸位置直接对应远端屏幕位置，适合快速定位。", comment: "")
         case .relative:
-            return NSLocalizedString("鍍忚Е鎺ф澘涓€鏍锋粦鍔ㄥ厜鏍囷紝鐐瑰嚮鏃舵搷浣滃綋鍓嶅厜鏍囦綅缃€?, comment: "")
+            return NSLocalizedString("像触控板一样滑动光标，点击时操作当前光标位置。", comment: "")
         }
     }
 
@@ -60,20 +60,20 @@ enum VideoAdaptationPolicy: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .frameRatePriority: return NSLocalizedString("甯х巼浼樺厛", comment: "")
-        case .qualityPriority: return NSLocalizedString("鐢昏川浼樺厛", comment: "")
-        case .balanced: return NSLocalizedString("骞宠　", comment: "")
+        case .frameRatePriority: return NSLocalizedString("帧率优先", comment: "")
+        case .qualityPriority: return NSLocalizedString("画质优先", comment: "")
+        case .balanced: return NSLocalizedString("平衡", comment: "")
         }
     }
 
     var detail: String {
         switch self {
         case .frameRatePriority:
-            return NSLocalizedString("浼樺厛淇濇寔鐢婚潰娴佺晠锛屽甫瀹芥垨缂栫爜鍘嬪姏杈冨ぇ鏃朵細鏇寸Н鏋佸湴闄嶄綆鍒嗚鲸鐜囥€?, comment: "")
+            return NSLocalizedString("优先保持画面流畅，带宽或编码压力较大时会更积极地降低分辨率。", comment: "")
         case .qualityPriority:
-            return NSLocalizedString("濮嬬粓淇濇寔杈冮珮鍒嗚鲸鐜囷紝甯﹀涓嶈冻鏃堕€氳繃闄嶄綆甯х巼鏉ヤ繚璇佺敾闈㈡竻鏅板害銆?, comment: "")
+            return NSLocalizedString("始终保持较高分辨率，带宽不足时通过降低帧率来保证画面清晰度。", comment: "")
         case .balanced:
-            return NSLocalizedString("鍏奸【娓呮櫚搴﹀拰娴佺晠搴︼紝鍙湪鎸佺画鍘嬪姏涓嬮€愭闄嶄綆鍒嗚鲸鐜囥€?, comment: "")
+            return NSLocalizedString("兼顾清晰度和流畅度，只在持续压力下逐步降低分辨率。", comment: "")
         }
     }
 
@@ -477,8 +477,8 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     private var privacyTimer: Timer?
     @Published var remoteID = ""
     @Published var password = ""
-    @Published private(set) var signalStatus = NSLocalizedString("绛夊緟闅愮鎺堟潈", comment: "")
-    @Published private(set) var connectionStatus = NSLocalizedString("鏈繛鎺?, comment: "")
+    @Published private(set) var signalStatus = NSLocalizedString("等待隐私授权", comment: "")
+    @Published private(set) var connectionStatus = NSLocalizedString("未连接", comment: "")
     @Published private(set) var localIdentity = ""
     @Published private(set) var identityStorageWarning: String?
     @Published private(set) var isConnecting = false
@@ -497,7 +497,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     @Published private(set) var remoteCursorVisualOffset = CGPoint.zero
     private var networkStatistics = RemoteNetworkStatistics()
     private var videoFrameID: UInt64 = 0
-    @Published private(set) var displays: [String] = [NSLocalizedString("鏄剧ず鍣?1", comment: "")]
+    @Published private(set) var displays: [String] = [NSLocalizedString("显示器 1", comment: "")]
     @Published private(set) var displaySizes: [CGSize] = []
     @Published var selectedDisplay = 0
     @Published var viewOnly = false {
@@ -554,7 +554,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     private var remoteVersionCheckAttempted = false
     private var remoteVersionCheckGeneration = UUID()
     private var remoteVersionCheckTask: URLSessionDataTask?
-    private static let remoteUpdateNotice = NSLocalizedString("琚帶绔増鏈繃浣庯紝璇峰崌绾у埌鏈€鏂扮増鏈€?, comment: "")
+    private static let remoteUpdateNotice = NSLocalizedString("被控端版本过低，请升级到最新版本。", comment: "")
     private var pendingRememberPassword = false
     private var expectedHostKey = ""
     private var verifiedHostKey = ""
@@ -659,7 +659,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
             self?.updateAudioPlayback(playing: playing)
         }
         pictureInPicture.failed = { [weak self] in
-            self?.controlStatus = NSLocalizedString("鐢讳腑鐢绘湭鑳藉紑鍚紝璇蜂繚鎸佸簲鐢ㄥ湪鍓嶅彴鍚庨噸璇曘€?, comment: "")
+            self?.controlStatus = NSLocalizedString("画中画未能开启，请保持应用在前台后重试。", comment: "")
         }
         announcements.send = { [weak bridge] data, requestID in
             bridge?.sendAnnouncementRequest(data, requestID: requestID)
@@ -743,7 +743,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         announcements.reset()
         bridgeConfiguration = nil
         localIdentity = ""
-        signalStatus = NSLocalizedString("绛夊緟闅愮鎺堟潈", comment: ""); signalHasError = false
+        signalStatus = NSLocalizedString("等待隐私授权", comment: ""); signalHasError = false
         savesConnectionThumbnails = false
         clearConnectionThumbnails()
     }
@@ -770,7 +770,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
             self.thumbnailCleanupInProgress = false
             self.thumbnailCleanupError = success
                 ? nil
-                : NSLocalizedString("閮ㄥ垎棰勮鍥炬湭鑳芥竻闄わ紝璇烽噸璇曘€?, comment: "")
+                : NSLocalizedString("部分预览图未能清除，请重试。", comment: "")
         }
     }
 
@@ -817,7 +817,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     @discardableResult
     func configureBridge() -> Bool {
         guard hasNetworkConsent else {
-            signalStatus = NSLocalizedString("绛夊緟闅愮鎺堟潈", comment: ""); signalHasError = false
+            signalStatus = NSLocalizedString("等待隐私授权", comment: ""); signalHasError = false
             return false
         }
         let selected = customServer ?? .official
@@ -830,12 +830,12 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
             signalConnected = false
             localIdentity = ""
             announcements.reset()
-            signalStatus = NSLocalizedString("姝ｅ湪杩炴帴淇′护鏈嶅姟", comment: ""); signalHasError = false
+            signalStatus = NSLocalizedString("正在连接信令服务", comment: ""); signalHasError = false
             stopPresenceMonitoring()
             invalidatePresence()
             cancelPendingPresenceConnection()
         } else if signalConnected {
-            signalStatus = NSLocalizedString("宸茶繛鎺ユ湇鍔″櫒", comment: ""); signalHasError = false
+            signalStatus = NSLocalizedString("已连接服务器", comment: ""); signalHasError = false
         }
         bridge.setVideoAdaptationPolicy(preferences.videoAdaptationPolicy.bridgeValue)
         bridge.configure(withSignalHost: configuration.host,
@@ -846,7 +846,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     func connectionTarget(_ input: String) -> String? {
         if input.range(of: "^[0-9]{9}$", options: .regularExpression) != nil { return input }
         if let endpoint = CrossDeskRTCBridge.directEndpoint(input) { return endpoint }
-        connectionFailureMessage = NSLocalizedString("璇疯緭鍏ヨ澶?ID銆両P 鎴栧煙鍚?, comment: "")
+        connectionFailureMessage = NSLocalizedString("请输入设备 ID、IP 或域名", comment: "")
         return nil
     }
 
@@ -909,7 +909,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         isConnected = false
         sessionVisible = false
         resetRemoteCursorState()
-        connectionStatus = NSLocalizedString("姝ｅ湪鍑嗗杩炴帴鈥?, comment: "")
+        connectionStatus = NSLocalizedString("正在准备连接…", comment: "")
         bridge.connect(toRemoteID: identifier, password: password, expectedKey: expectedHostKey, saved: usingSavedCredential,
                        displayResolutions: RemoteDisplayResolutionStore.message(key: resolutionPreferenceKey))
     }
@@ -926,7 +926,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         isConnecting = true
         isConnected = false
         sessionVisible = false
-        connectionStatus = NSLocalizedString("姝ｅ湪纭璁惧鐘舵€佲€?, comment: "")
+        connectionStatus = NSLocalizedString("正在确认设备状态…", comment: "")
         requestPresenceProbe(identifier)
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
@@ -950,7 +950,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         guard pendingPresenceRemoteID != nil else { return }
         cancelPresenceProbe()
         isConnecting = false
-        connectionStatus = NSLocalizedString("鏈繛鎺?, comment: "")
+        connectionStatus = NSLocalizedString("未连接", comment: "")
     }
 
     private func requestPresenceProbe(_ identifier: String) {
@@ -965,7 +965,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         isConnecting = false
         isConnected = false
         sessionVisible = false
-        connectionStatus = NSLocalizedString("璁惧绂荤嚎", comment: "")
+        connectionStatus = NSLocalizedString("设备离线", comment: "")
         deviceOfflineAlertVisible = true
     }
 
@@ -1023,10 +1023,10 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         setVideoFrame(nil)
         resetRemoteCursorState()
         networkStatistics = RemoteNetworkStatistics()
-        displays = [NSLocalizedString("鏄剧ず鍣?1", comment: "")]
+        displays = [NSLocalizedString("显示器 1", comment: "")]
         displaySizes = []
         selectedDisplay = 0
-        connectionStatus = NSLocalizedString("鏈繛鎺?, comment: "")
+        connectionStatus = NSLocalizedString("未连接", comment: "")
         audioPlayer.endSession()
         AppOrientation.endSession()
         appUpdates.checkIfNeeded()
@@ -1273,7 +1273,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         var updated = recentConnections
         for index in updated.indices { updated[index].groups.removeAll { $0 == name } }
         guard history.save(updated) else {
-            connectionFailureMessage = NSLocalizedString("淇濆瓨澶辫触锛岃閲嶈瘯", comment: "")
+            connectionFailureMessage = NSLocalizedString("保存失败，请重试", comment: "")
             return
         }
         recentConnections = updated
@@ -1288,7 +1288,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
             if activeRemoteID == connection.id { connectionRecorded = true }
         }
         guard ConnectionCredentialStore.removePassword(for: account) else {
-            connectionFailureMessage = NSLocalizedString("瀹夊叏瀛樺偍涓嶅彲鐢紝璇疯В閿佽澶囧悗閲嶈瘯", comment: "")
+            connectionFailureMessage = NSLocalizedString("安全存储不可用，请解锁设备后重试", comment: "")
             return
         }
         recentConnections = updated
@@ -1393,9 +1393,9 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
 
     var videoSettingsFeedback: String {
         if !canChangeVideoSettings {
-            return NSLocalizedString("杩炴帴寤虹珛鍚庡彲璋冩暣锛岄渶琚帶绔敮鎸併€?, comment: "")
+            return NSLocalizedString("连接建立后可调整，需被控端支持。", comment: "")
         }
-        if videoSettings.failed { return NSLocalizedString("璋冩暣澶辫触锛岃閲嶈瘯銆?, comment: "") }
+        if videoSettings.failed { return NSLocalizedString("调整失败，请重试。", comment: "") }
         return ""
     }
 
@@ -1542,7 +1542,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
                     self.bridge.setMicrophoneRequest(request, windows: self.remotePlatform == .windows)
                 } else {
                     self.stopMicrophone()
-                    self.controlStatus = NSLocalizedString("鏃犳硶浣跨敤鏈満楹﹀厠椋庛€傝妫€鏌ラ粯璁よ緭鍏ヨ澶囧拰楹﹀厠椋庢潈闄愩€?, comment: "")
+                    self.controlStatus = NSLocalizedString("无法使用本机麦克风。请检查默认输入设备和麦克风权限。", comment: "")
                 }
             }
         }
@@ -1564,20 +1564,20 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     func sendClipboard() {
         guard hasNetworkConsent, isConnected, !viewOnly else { return }
         guard let text = UIPasteboard.general.string, !text.isEmpty else {
-            clipboardStatus = NSLocalizedString("鍓创鏉夸腑娌℃湁鏂囨湰", comment: "")
+            clipboardStatus = NSLocalizedString("剪贴板中没有文本", comment: "")
             return
         }
         guard text.lengthOfBytes(using: .utf8) <= 128 * 1024 else {
-            clipboardStatus = NSLocalizedString("鍓创鏉挎枃鏈秴杩?128 KiB", comment: "")
+            clipboardStatus = NSLocalizedString("剪贴板文本超过 128 KiB", comment: "")
             return
         }
         bridge.sendClipboardText(text)
-        clipboardStatus = NSLocalizedString("宸插彂閫佹湰鏈哄壀璐存澘", comment: "")
+        clipboardStatus = NSLocalizedString("已发送本机剪贴板", comment: "")
     }
 
     func sendFile(_ url: URL) {
         guard hasNetworkConsent, isConnected, !viewOnly else { return }
-        transferStatus = String(format: NSLocalizedString("姝ｅ湪鍙戦€?%1$@", comment: ""), String(describing: url.lastPathComponent))
+        transferStatus = String(format: NSLocalizedString("正在发送 %1$@", comment: ""), String(describing: url.lastPathComponent))
         transferProgress = 0
         bridge.sendFile(at: url)
     }
@@ -1591,7 +1591,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         superScreenSize = (width > 0 && height > 0) ? size : .zero
         superScreenActive = true
         bridge.sendVirtualDisplay(true, width: width, height: height)
-        controlStatus = NSLocalizedString("宸插紑鍚秴绾у睆", comment: "")
+        controlStatus = NSLocalizedString("已开启超级屏", comment: "")
     }
 
     func exitSuperScreen() {
@@ -1599,10 +1599,10 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         superScreenActive = false
         superScreenSize = .zero
         bridge.sendVirtualDisplay(false, width: 0, height: 0)
-        controlStatus = NSLocalizedString("宸查€€鍑鸿秴绾у睆", comment: "")
+        controlStatus = NSLocalizedString("已退出超级屏", comment: "")
     }
 
-    /// Reveal the lock-screen "浣跨敤闈㈠ID瑙ｉ攣鐢佃剳" button as soon as a session that
+    /// Reveal the lock-screen "使用面容ID解锁电脑" button as soon as a session that
     /// has a saved sign-in credential becomes visible, and auto-prompt Face ID once.
     private func presentUnlockIfNeeded() {
         guard hasNetworkConsent, unlock.configured, !autoUnlockPrompted else { return }
@@ -1662,15 +1662,15 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     func sendSecureAttention() {
         guard hasNetworkConsent, isConnected, !viewOnly, remotePlatform == .windows else { return }
         guard remoteServiceAvailable else {
-            controlStatus = NSLocalizedString("Ctrl+Alt+Del 闇€瑕佽繙绔惎鐢?Windows 绯荤粺鏈嶅姟", comment: "")
+            controlStatus = NSLocalizedString("Ctrl+Alt+Del 需要远端启用 Windows 系统服务", comment: "")
             return
         }
         bridge.sendSecureAttentionSequence()
-        controlStatus = NSLocalizedString("姝ｅ湪鍙戦€?Ctrl+Alt+Del鈥?, comment: "")
+        controlStatus = NSLocalizedString("正在发送 Ctrl+Alt+Del…", comment: "")
     }
 
     func fileImportFailed() {
-        transferStatus = NSLocalizedString("鏃犳硶璇诲彇鎵€閫夋枃浠讹紝璇烽噸璇?, comment: "")
+        transferStatus = NSLocalizedString("无法读取所选文件，请重试", comment: "")
         transferProgress = 0
     }
 
@@ -1679,14 +1679,14 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     func sendSystemTextEdit(deleting count: Int, inserting text: String) -> Bool {
         guard hasNetworkConsent, isConnected, !viewOnly, !privacyScreen.unlockNotice else { return false }
         guard (0...16 * 1024).contains(count), text.utf8.count <= 16 * 1024, !text.unicodeScalars.contains(where: { $0.value == 0 }) else {
-            keyboardInputStatus = NSLocalizedString("鍗曟杈撳叆鏈€澶?16 KiB锛屼笖涓嶈兘鍖呭惈绌哄瓧绗?, comment: "")
+            keyboardInputStatus = NSLocalizedString("单次输入最多 16 KiB，且不能包含空字符", comment: "")
             return false
         }
         let isASCII = text.unicodeScalars.allSatisfy({
             (0x20...0x7e).contains($0.value) || [9, 10, 13].contains($0.value)
         })
         guard supportsTextInput || isASCII else {
-            keyboardInputStatus = NSLocalizedString("琚帶绔笉鏀寔鐩存帴杈撳叆涓枃锛岃鏇存柊 macOS 琚帶绔紱涔熷彲鍏堝鍒舵枃瀛楋紝閫氳繃杩滄帶鑿滃崟鐨勫壀璐存澘鍙戦€佸悗绮樿创", comment: "")
+            keyboardInputStatus = NSLocalizedString("被控端不支持直接输入中文，请更新 macOS 被控端；也可先复制文字，通过远控菜单的剪贴板发送后粘贴", comment: "")
             return false
         }
         for _ in 0..<count { sendKeyStroke(0x08) }
@@ -1712,7 +1712,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     }
 
     func showKeyboardCompositionHint() {
-        keyboardInputStatus = NSLocalizedString("璇峰厛閫夎瘝鎴栧彇娑堢粍璇?, comment: "")
+        keyboardInputStatus = NSLocalizedString("请先选词或取消组词", comment: "")
     }
 
     func clearKeyboardInputStatus() { keyboardInputStatus = "" }
@@ -1736,7 +1736,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
 
     func rtcBridge(_ bridge: CrossDeskRTCBridge, didChangeIdentityStorageError hasError: Bool) {
         identityStorageWarning = hasError
-            ? NSLocalizedString("鏈満鐧诲綍鍑嵁鏆傛椂鏃犳硶瀹夊叏瀛樺彇銆傝瑙ｉ攣璁惧鍚庯紝鍦ㄨ缃腑鐐瑰嚮鈥滃簲鐢ㄢ€濋噸璇曘€?, comment: "")
+            ? NSLocalizedString("本机登录凭据暂时无法安全存取。请解锁设备后，在设置中点击“应用”重试。", comment: "")
             : nil
     }
 
@@ -1747,16 +1747,16 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         announcements.setConnected(signalConnected)
         invalidatePresence()
         switch state.rawValue {
-        case 0: signalStatus = NSLocalizedString("姝ｅ湪杩炴帴淇′护鏈嶅姟", comment: ""); signalHasError = false
-        case 1: signalStatus = NSLocalizedString("宸茶繛鎺ユ湇鍔″櫒", comment: ""); signalHasError = false
-        case 2: signalStatus = NSLocalizedString("淇′护杩炴帴澶辫触", comment: ""); signalHasError = true
-        case 3: signalStatus = NSLocalizedString("淇′护杩炴帴宸插叧闂?, comment: ""); signalHasError = true
-        case 4: signalStatus = NSLocalizedString("淇′护鏈嶅姟閲嶈繛涓?, comment: ""); signalHasError = false
-        case 5: signalStatus = NSLocalizedString("淇′护鏈嶅姟鍣ㄥ凡鍏抽棴杩炴帴", comment: ""); signalHasError = true
-        case 6: signalStatus = NSLocalizedString("TLS 璇佷功鏍￠獙澶辫触", comment: ""); signalHasError = true
-        case 7: signalStatus = NSLocalizedString("鏃犳硶璁块棶鏈満鐧诲綍鍑嵁锛岃瑙ｉ攣鍚庨噸璇?, comment: ""); signalHasError = true
-        case CrossDeskSignalState.serverRestarting.rawValue: signalStatus = NSLocalizedString("鏈嶅姟鍣ㄥ崌绾т腑", comment: ""); signalHasError = false
-        default: signalStatus = NSLocalizedString("鏈煡淇′护鐘舵€?, comment: ""); signalHasError = true
+        case 0: signalStatus = NSLocalizedString("正在连接信令服务", comment: ""); signalHasError = false
+        case 1: signalStatus = NSLocalizedString("已连接服务器", comment: ""); signalHasError = false
+        case 2: signalStatus = NSLocalizedString("信令连接失败", comment: ""); signalHasError = true
+        case 3: signalStatus = NSLocalizedString("信令连接已关闭", comment: ""); signalHasError = true
+        case 4: signalStatus = NSLocalizedString("信令服务重连中", comment: ""); signalHasError = false
+        case 5: signalStatus = NSLocalizedString("信令服务器已关闭连接", comment: ""); signalHasError = true
+        case 6: signalStatus = NSLocalizedString("TLS 证书校验失败", comment: ""); signalHasError = true
+        case 7: signalStatus = NSLocalizedString("无法访问本机登录凭据，请解锁后重试", comment: ""); signalHasError = true
+        case CrossDeskSignalState.serverRestarting.rawValue: signalStatus = NSLocalizedString("服务器升级中", comment: ""); signalHasError = false
+        default: signalStatus = NSLocalizedString("未知信令状态", comment: ""); signalHasError = true
         }
         if signalConnected {
             startPresenceMonitoring()
@@ -1773,10 +1773,10 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     func rtcBridge(_ bridge: CrossDeskRTCBridge, joinDelivery status: String, remoteID: String) {
         guard isConnecting, remoteID == activeRemoteID else { return }
         if status == "unresponsive" {
-            finishConnection(withError: NSLocalizedString("瀵圭鏈搷搴旓紝璇风‘璁よ澶囧湪绾垮悗閲嶈瘯銆?, comment: ""))
+            finishConnection(withError: NSLocalizedString("对端未响应，请确认设备在线后重试。", comment: ""))
         } else {
-            connectionStatus = status == "checking" ? NSLocalizedString("姝ｅ湪纭璁惧鐘舵€佲€?, comment: "")
-                : NSLocalizedString("姝ｅ湪寤虹珛杩滅▼杩炴帴", comment: "")
+            connectionStatus = status == "checking" ? NSLocalizedString("正在确认设备状态…", comment: "")
+                : NSLocalizedString("正在建立远程连接", comment: "")
         }
     }
 
@@ -1793,10 +1793,10 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         }
         isConnecting = [0, 2].contains(state.rawValue)
         switch state.rawValue {
-        case 0: connectionStatus = NSLocalizedString("姝ｅ湪寤虹珛杩滅▼杩炴帴", comment: "")
+        case 0: connectionStatus = NSLocalizedString("正在建立远程连接", comment: "")
         case 1:
             verifiedHostKey = detail
-            connectionStatus = NSLocalizedString("宸茶繛鎺?, comment: "")
+            connectionStatus = NSLocalizedString("已连接", comment: "")
             startPrivacyMonitoring()
             sessionVisible = true
             if !hasVideoFrame { scheduleVideoRecovery() }
@@ -1806,13 +1806,13 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
             recordSuccessfulConnectionIfNeeded()
             updateAudioPlayback()
             AppOrientation.setSessionAutoRotate(preferences.autoRotate)
-        case 2: connectionStatus = NSLocalizedString("姝ｅ湪鏀堕泦 ICE 鍊欓€?, comment: "")
-        case 3: finishConnection(withError: NSLocalizedString("缃戠粶杩炴帴宸蹭腑鏂紝璇烽噸鏂拌繛鎺ャ€?, comment: ""))
+        case 2: connectionStatus = NSLocalizedString("正在收集 ICE 候选", comment: "")
+        case 3: finishConnection(withError: NSLocalizedString("网络连接已中断，请重新连接。", comment: ""))
         case 4:
             if detail.hasPrefix("HostKeyChanged:") {
                 let key = String(detail.dropFirst(15))
                 let change = HostKeyChange(target: activeRemoteID, expected: expectedHostKey, observed: key)
-                finishConnection(withError: NSLocalizedString("璁惧韬唤宸插彉鍖栥€傛牳瀵逛互涓嬪叕閽ユ寚绾瑰悗锛岄噸鏂拌緭鍏ュ瘑鐮併€?, comment: "") + "\n" + expectedHostKey + "\n鈫揬n" + key)
+                finishConnection(withError: NSLocalizedString("设备身份已变化。核对以下公钥指纹后，重新输入密码。", comment: "") + "\n" + expectedHostKey + "\n↓\n" + key)
                 hostKeyChange = change
                 return
             }
@@ -1821,13 +1821,13 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
                 finishConnection(withError: lines.joined(separator: "\n"))
                 return
             }
-            let message = activeRemoteID.contains(":") ? NSLocalizedString("IP 鐩磋繛澶辫触锛岃妫€鏌ョ數鑴戠殑鐩磋繛鍦板潃鍜岀綉缁溿€?, comment: "") :
-                NSLocalizedString("P2P/TURN 寤洪摼澶辫触锛岃妫€鏌ョ綉缁滃悗閲嶈瘯銆?, comment: "")
+            let message = activeRemoteID.contains(":") ? NSLocalizedString("IP 直连失败，请检查电脑的直连地址和网络。", comment: "") :
+                NSLocalizedString("P2P/TURN 建链失败，请检查网络后重试。", comment: "")
             finishConnection(withError: message)
         case 9:
-            finishConnection(withError: NSLocalizedString("鏃犳硶閫氳繃浠ｇ悊鍙栧緱涓户鍦板潃", comment: ""))
+            finishConnection(withError: NSLocalizedString("无法通过代理取得中继地址", comment: ""))
         case 5:
-            finishConnection(withError: NSLocalizedString("杩滅▼杩炴帴宸茬粨鏉熴€?, comment: ""))
+            finishConnection(withError: NSLocalizedString("远程连接已结束。", comment: ""))
         case 6:
             let target = activeRemoteID
             let retry = ConnectionPasswordPrompt(target: target, expectedKey: expectedHostKey)
@@ -1836,21 +1836,21 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
                 recentConnections[index].savedPasswordRejected = true
                 history.save(recentConnections)
             }
-            finishConnection(withError: NSLocalizedString("璁块棶瀵嗙爜閿欒锛岃閲嶆柊杈撳叆銆?, comment: ""))
+            finishConnection(withError: NSLocalizedString("访问密码错误，请重新输入。", comment: ""))
             rejectedPasswordPrompt = retry
         case 7:
             if !remoteID.isEmpty {
                 recentConnectionPresence[remoteID] = false
                 presenceUpdatedAt.removeValue(forKey: remoteID)
             }
-            finishConnection(withError: NSLocalizedString("杩滅▼璁惧 ID 涓嶅瓨鍦紝璇锋鏌ヨ澶?ID銆?, comment: ""))
+            finishConnection(withError: NSLocalizedString("远程设备 ID 不存在，请检查设备 ID。", comment: ""))
         case 8:
             if !remoteID.isEmpty {
                 recentConnectionPresence[remoteID] = false
                 presenceUpdatedAt.removeValue(forKey: remoteID)
             }
-            finishConnection(withError: NSLocalizedString("杩滅▼璁惧褰撳墠涓嶅彲鐢紝璇风◢鍚庨噸璇曘€?, comment: ""))
-        default: connectionStatus = NSLocalizedString("鏈煡杩炴帴鐘舵€?, comment: "")
+            finishConnection(withError: NSLocalizedString("远程设备当前不可用，请稍后重试。", comment: ""))
+        default: connectionStatus = NSLocalizedString("未知连接状态", comment: "")
         }
     }
 
@@ -1980,7 +1980,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         updateActiveConnectionHostInfo(hostName)
         let names = remoteDisplayNames.enumerated().map { index, displayName in
             let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-            return name.isEmpty ? String(format: NSLocalizedString("鏄剧ず鍣?%1$@", comment: ""), String(describing: index + 1)) : name
+            return name.isEmpty ? String(format: NSLocalizedString("显示器 %1$@", comment: ""), String(describing: index + 1)) : name
         }
         if !names.isEmpty {
             displays = names
@@ -2023,7 +2023,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     func rtcBridge(_ bridge: CrossDeskRTCBridge, didReceiveClipboardText text: String) {
         guard hasNetworkConsent, isConnected, !viewOnly else { return }
         UIPasteboard.general.string = text
-        clipboardStatus = NSLocalizedString("宸叉帴鏀惰繙绔壀璐存澘", comment: "")
+        clipboardStatus = NSLocalizedString("已接收远端剪贴板", comment: "")
     }
 
     func rtcBridge(_ bridge: CrossDeskRTCBridge, didReceiveServiceAvailable available: Bool,
@@ -2035,7 +2035,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
 
     func rtcBridge(_ bridge: CrossDeskRTCBridge, didSendSecureAttention success: Bool) {
         guard hasNetworkConsent, isConnected else { return }
-        controlStatus = success ? NSLocalizedString("宸插彂閫?Ctrl+Alt+Del", comment: "") : NSLocalizedString("鎸囦护鍙戦€佸け璐ワ紝璇烽噸璇?, comment: "")
+        controlStatus = success ? NSLocalizedString("已发送 Ctrl+Alt+Del", comment: "") : NSLocalizedString("指令发送失败，请重试", comment: "")
         keyboardInputStatus = controlStatus
     }
 
@@ -2045,7 +2045,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
                    sending: Bool) {
         guard hasNetworkConsent, isConnected else { return }
         if progress < 0 {
-            transferStatus = String(format: NSLocalizedString("%1$@ 浼犺緭澶辫触", comment: ""), String(describing: fileName))
+            transferStatus = String(format: NSLocalizedString("%1$@ 传输失败", comment: ""), String(describing: fileName))
             transferProgress = 0
             fileBrowser.transferStatus = transferStatus
             fileBrowser.transferProgress = 0
@@ -2053,7 +2053,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         }
         transferProgress = progress
         let percent = Int((progress * 100).rounded())
-        transferStatus = "\(NSLocalizedString(sending ? "鍙戦€? : "鎺ユ敹", comment: "")) \(fileName) 路 \(percent)%"
+        transferStatus = "\(NSLocalizedString(sending ? "发送" : "接收", comment: "")) \(fileName) · \(percent)%"
         fileBrowser.transferStatus = transferStatus
         fileBrowser.transferProgress = progress
     }
@@ -2061,7 +2061,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     func rtcBridge(_ bridge: CrossDeskRTCBridge, didReceiveFileAt fileURL: URL) {
         guard hasNetworkConsent, isConnected else { return }
         receivedFileURL = fileURL
-        transferStatus = String(format: NSLocalizedString("宸叉帴鏀?%1$@", comment: ""), String(describing: fileURL.lastPathComponent))
+        transferStatus = String(format: NSLocalizedString("已接收 %1$@", comment: ""), String(describing: fileURL.lastPathComponent))
         transferProgress = 1
         fileBrowser.receivedFileURL = fileURL
         fileBrowser.transferStatus = transferStatus
@@ -2116,7 +2116,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     }
 
     var videoStatus: String {
-        return isConnected ? NSLocalizedString("姝ｅ湪鍙栧洖杩滅▼鐢婚潰鈥?, comment: "") : NSLocalizedString("绛夊緟杩炴帴", comment: "")
+        return isConnected ? NSLocalizedString("正在取回远程画面…", comment: "") : NSLocalizedString("等待连接", comment: "")
     }
 }
 
@@ -2208,7 +2208,7 @@ final class RemoteFileBrowser: ObservableObject {
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: message) else { return }
         send?(data)
-        transferStatus = String(format: NSLocalizedString("姝ｅ湪涓嬭浇 %1$@ 涓枃浠垛€?, comment: ""),
+        transferStatus = String(format: NSLocalizedString("正在下载 %1$@ 个文件…", comment: ""),
                                 String(describing: paths.count))
         transferProgress = 0.001
     }
@@ -2226,9 +2226,9 @@ final class RemoteFileBrowser: ObservableObject {
             if let raw = object["id"] as? NSNumber { reply(ok: true, to: raw.uint32Value) }
         case "notice":
             if let message = object["message"] as? String, message == "queued" {
-                transferStatus = NSLocalizedString("宸插姞鍏ヤ笅杞介槦鍒?, comment: "")
+                transferStatus = NSLocalizedString("已加入下载队列", comment: "")
             } else if object["ok"] as? Bool == false {
-                transferStatus = NSLocalizedString("涓嬭浇澶辫触", comment: "")
+                transferStatus = NSLocalizedString("下载失败", comment: "")
             }
         default:
             break
@@ -2252,13 +2252,13 @@ final class RemoteFileBrowser: ObservableObject {
     }
 
     static func displayName(_ path: String) -> String {
-        if path == "@roots" { return NSLocalizedString("閫夋嫨瑕佷笅杞界殑鏂囦欢", comment: "") }
+        if path == "@roots" { return NSLocalizedString("选择要下载的文件", comment: "") }
         let trimmed = (path.hasSuffix("\\") || path.hasSuffix("/")) ? String(path.dropLast()) : path
         if trimmed.count == 2, trimmed.hasSuffix(":") {
             let letter = trimmed.prefix(1).uppercased()
             if letter == "C" { return "OS (C:)" }
             if letter == "D" { return "DATA (D:)" }
-            return "纾佺洏 (\(letter):)"
+            return "磁盘 (\(letter):)"
         }
         let comps = path.split(whereSeparator: { $0 == "\\" || $0 == "/" })
         return comps.last.map(String.init) ?? path
@@ -2268,14 +2268,14 @@ final class RemoteFileBrowser: ObservableObject {
         switch error {
         case let .remote(code):
             switch code {
-            case "directory_unavailable": return NSLocalizedString("鏃犳硶璁块棶璇ョ洰褰?, comment: "")
-            case "browser_not_open": return NSLocalizedString("鐢佃剳绔湭鍏佽娴忚锛岃鍗囩骇妗岄潰绔悗閲嶈繛", comment: "")
-            case "listing_expired": return NSLocalizedString("鐩綍宸茶繃鏈燂紝璇烽噸璇?, comment: "")
-            case "busy": return NSLocalizedString("鐩綍澶ぇ锛岃绋嶅悗閲嶈瘯", comment: "")
-            default: return String(format: NSLocalizedString("璇诲彇澶辫触锛?1$@锛?, comment: ""), String(describing: code))
+            case "directory_unavailable": return NSLocalizedString("无法访问该目录", comment: "")
+            case "browser_not_open": return NSLocalizedString("电脑端未允许浏览，请升级桌面端后重连", comment: "")
+            case "listing_expired": return NSLocalizedString("目录已过期，请重试", comment: "")
+            case "busy": return NSLocalizedString("目录太大，请稍后重试", comment: "")
+            default: return String(format: NSLocalizedString("读取失败（%1$@）", comment: ""), String(describing: code))
             }
         case .malformed:
-            return NSLocalizedString("鍝嶅簲鏍煎紡閿欒", comment: "")
+            return NSLocalizedString("响应格式错误", comment: "")
         }
     }
 }
@@ -2363,7 +2363,7 @@ final class RemoteDirectoryModel: ObservableObject {
     }
 }
 
-/// Quick paths: drives (C:, D:, 鈥? plus common user folders, like UU Remote.
+/// Quick paths: drives (C:, D:, …) plus common user folders, like UU Remote.
 final class RemoteQuickPathsModel: ObservableObject {
     struct Item: Identifiable {
         let name: String
@@ -2409,8 +2409,8 @@ final class RemoteQuickPathsModel: ObservableObject {
                 if case let .success(homePage) = homeResult, !homePage.path.isEmpty {
                     let home = homePage.path
                     let shortcuts: [(String, String)] = [
-                        ("鏂囨。", "Documents"), ("鍥剧墖", "Pictures"), ("瑙嗛", "Videos"),
-                        ("闊充箰", "Music"), ("涓嬭浇", "Downloads"),
+                        ("文档", "Documents"), ("图片", "Pictures"), ("视频", "Videos"),
+                        ("音乐", "Music"), ("下载", "Downloads"),
                     ]
                     for (label, sub) in shortcuts {
                         withShortcuts.append(Item(name: label, isDirectory: true,
@@ -2460,16 +2460,16 @@ final class UnlockManager: ObservableObject {
     func save(_ password: String, faceID useFace: Bool) {
         guard !remoteID.isEmpty else { return }
         guard !password.isEmpty else {
-            status = NSLocalizedString("璇疯緭鍏?Windows 寮€鏈哄瘑鐮?, comment: "")
+            status = NSLocalizedString("请输入 Windows 开机密码", comment: "")
             return
         }
         if UnlockStore.save(password, remoteID) {
             UserDefaults.standard.set(useFace, forKey: faceIDKeyPrefix + remoteID)
             faceID = useFace
             configured = true
-            status = NSLocalizedString("宸蹭繚瀛樿В閿佸瘑鐮?, comment: "")
+            status = NSLocalizedString("已保存解锁密码", comment: "")
         } else {
-            status = NSLocalizedString("淇濆瓨澶辫触锛岃瑙ｉ攣璁惧鍚庨噸璇?, comment: "")
+            status = NSLocalizedString("保存失败，请解锁设备后重试", comment: "")
         }
     }
 
@@ -2478,12 +2478,12 @@ final class UnlockManager: ObservableObject {
         UnlockStore.remove(remoteID)
         UserDefaults.standard.removeObject(forKey: faceIDKeyPrefix + remoteID)
         configured = false
-        status = NSLocalizedString("宸叉竻闄よВ閿佸瘑鐮?, comment: "")
+        status = NSLocalizedString("已清除解锁密码", comment: "")
     }
 
     func unlock() {
         guard configured, !remoteID.isEmpty, let password = UnlockStore.load(remoteID) else {
-            status = NSLocalizedString("鏈缃В閿佸瘑鐮?, comment: "")
+            status = NSLocalizedString("未设置解锁密码", comment: "")
             return
         }
         guard !busy, !typing else { return }
@@ -2498,12 +2498,12 @@ final class UnlockManager: ObservableObject {
             return
         }
         context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
-                               localizedReason: NSLocalizedString("浣跨敤闈㈠ID瑙ｉ攣鐢佃剳", comment: "")) { [weak self] success, _ in
+                               localizedReason: NSLocalizedString("使用面容ID解锁电脑", comment: "")) { [weak self] success, _ in
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.busy = false
                 if success { self.type(password) }
-                else { self.status = NSLocalizedString("闈㈠ID鏈€氳繃", comment: "") }
+                else { self.status = NSLocalizedString("面容ID未通过", comment: "") }
             }
         }
     }
@@ -2511,7 +2511,7 @@ final class UnlockManager: ObservableObject {
     private func type(_ password: String) {
         guard !typing else { return }
         typing = true
-        status = NSLocalizedString("姝ｅ湪杈撳叆瑙ｉ攣瀵嗙爜鈥?, comment: "")
+        status = NSLocalizedString("正在输入解锁密码…", comment: "")
         let characters = Array(password)
         // A quick tap on the lock screen centre focuses the password box; without
         // it the first keystrokes are dropped (seen as "only 7 of 9 chars"). Then
@@ -2527,7 +2527,7 @@ final class UnlockManager: ObservableObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.40) { [weak self] in
                 guard let self else { return }
                 self.sendStroke?(0x0D) // Enter
-                self.status = NSLocalizedString("宸插彂閫佽В閿佸瘑鐮?, comment: "")
+                self.status = NSLocalizedString("已发送解锁密码", comment: "")
                 self.typing = false
                 self.onUnlocked?()
             }
