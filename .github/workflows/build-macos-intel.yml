@@ -35,7 +35,13 @@ jobs:
           ver="$CROSSDESK_VERSION_ARG"
           xmake repo -u
           xmake f -v -p macosx -a x86_64 -m release --CROSSDESK_VERSION="$ver" --CROSSDESK_PORTABLE=false -y
-          xmake b -vy crossdesk crossdesk_updater
+          ok=0
+          for attempt in 1 2 3; do
+            if xmake b -vy crossdesk crossdesk_updater; then ok=1; break; fi
+            echo "build attempt $attempt failed; retrying in 20s"
+            sleep 20
+          done
+          test "$ok" = "1"
 
       - name: Package app/pkg/dmg
         run: |
