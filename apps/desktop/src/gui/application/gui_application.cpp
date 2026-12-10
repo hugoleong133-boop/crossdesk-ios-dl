@@ -8936,6 +8936,10 @@ void GuiApplication::GalleryAction(const std::string& action,
     }
   } else if (action == "release") {
     ReleaseControl();
+  } else if (action == "download") {
+    if (value.empty()) return;
+    OpenFileManager(value, false);
+    return;
   } else if (action == "connect" || action == "disconnect" || action == "mute" ||
              action == "unmute" || action == "file") {
     std::vector<std::string> ids;

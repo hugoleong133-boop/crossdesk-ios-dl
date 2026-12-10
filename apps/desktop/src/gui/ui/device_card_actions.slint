@@ -29,7 +29,9 @@ export component DeviceCardActions inherits Rectangle {
     callback remove-device();
     callback connect-device();
     callback disconnect-device();
-    width: DeviceCardStyle.toolbar-width; height: 23px;
+    callback transfer-file();
+    callback download-file();
+    width: 156px; height: 23px;
     background: #4a4e55dc; border-radius: UiRadius.control;
     HorizontalLayout {
         spacing: 0px;
@@ -47,6 +49,16 @@ export component DeviceCardActions inherits Rectangle {
             icon: FontAwesomeIcons.trash-can;
             tooltip: root.remove-label;
             clicked => { root.remove-device(); }
+        }
+        CardAction {
+            icon: FontAwesomeIcons.file-lines;
+            tooltip: "传输档案";
+            clicked => { root.transfer-file(); }
+        }
+        CardAction {
+            icon: FontAwesomeIcons.folder-open;
+            tooltip: "从电脑下载";
+            clicked => { root.download-file(); }
         }
         CardAction {
             icon: root.connected ? FontAwesomeIcons.xmark : FontAwesomeIcons.arrow-right-long;
