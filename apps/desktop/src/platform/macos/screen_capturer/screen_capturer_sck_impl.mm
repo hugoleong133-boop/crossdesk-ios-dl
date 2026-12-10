@@ -15,6 +15,8 @@
 #include <ApplicationServices/ApplicationServices.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <Accelerate/Accelerate.h>
+#include <dlfcn.h>
+#include <libyuv/convert.h>
 #include <IOKit/IOKitLib.h>
 #include <IOKit/graphics/IOGraphicsLib.h>
 #include <IOSurface/IOSurface.h>
@@ -37,6 +39,9 @@
 using namespace crossdesk;
 
 class ScreenCapturerSckImpl;
+
+static void DeliverPixelBuffer(const ScreenCapturer::cb_desktop_data& callback,
+                               const std::string& stream_id, CVPixelBufferRef image);
 
 static const int kFullDesktopScreenId = -1;
 static constexpr auto kCaptureStartTimeout = std::chrono::seconds(5);
@@ -573,7 +578,16 @@ void ScreenCapturerSckImpl::MergedLoop() {
 }
 
 void ScreenCapturerSckImpl::CaptureMergedFrame() {
-  CGImageRef image = CGWindowListCreateImage(
+  using CGWindowListCreateImageFn = CGImageRef (*)(CGRect, CGWindowListOption,
+                                                   CGWindowID, CGWindowImageOption);
+  static CGWindowListCreateImageFn create_all_displays =
+      reinterpret_cast<CGWindowListCreateImageFn>(
+          dlsym(RTLD_DEFAULT, "CGWindowListCreateImage"));
+  if (!create_all_displays) {
+    LOG_WARN("macOS merged capture: CGWindowListCreateImage unavailable");
+    return;
+  }
+  CGImageRef image = create_all_displays(
       CGRectInfinite, kCGWindowListOptionOnScreenOnly, kCGNullWindowID,
       kCGWindowImageDefault);
   if (!image) {
@@ -597,7 +611,7 @@ void ScreenCapturerSckImpl::CaptureMergedFrame() {
   CGColorSpaceRef color_space = CGColorSpaceCreateDeviceRGB();
   CGContextRef ctx = CGBitmapContextCreate(
       argb.data(), width, height, 8, width * 4, color_space,
-      kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Big);
+      kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
   CGColorSpaceRelease(color_space);
   bool converted = false;
   if (ctx) {
@@ -608,12 +622,11 @@ void ScreenCapturerSckImpl::CaptureMergedFrame() {
     const size_t y_stride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 0);
     const size_t uv_stride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 1);
     if (y_base && uv_base) {
-      vImage_Buffer src{argb.data(), height, width, width * 4};
-      vImage_Buffer y{y_base, height, width, y_stride};
-      vImage_Buffer uv{uv_base, height / 2, width / 2, uv_stride};
-      const uint8_t permute[4] = {0, 1, 2, 3};
-      converted = vImageConvert_ARGB8888To420Yp8_CbCr8(
-                      &src, &y, &uv, permute, kvImageNoFlags) == kvImageNoError;
+      converted = libyuv::ARGBToNV12(
+                      argb.data(), static_cast<int>(width * 4), y_base,
+                      static_cast<int>(y_stride), uv_base,
+                      static_cast<int>(uv_stride), static_cast<int>(width),
+                      static_cast<int>(height)) == 0;
     }
     CVPixelBufferUnlockBaseAddress(buffer, 0);
     CGContextRelease(ctx);
