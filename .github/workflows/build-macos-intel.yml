@@ -13,6 +13,13 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Cache xmake packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.xmake
+          key: macos-x64-xmake-${{ hashFiles('xmake.lua', 'apps/desktop/xmake/**') }}
+          restore-keys: macos-x64-xmake-
+
       - name: Install xmake
         run: |
           if ! command -v xmake >/dev/null 2>&1; then
