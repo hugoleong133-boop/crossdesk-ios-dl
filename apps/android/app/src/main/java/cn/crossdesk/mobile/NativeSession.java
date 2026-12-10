@@ -562,6 +562,20 @@ final class NativeSession implements AutoCloseable {
             ui(() -> listener.controlFeedback(sent ? L10n.tr("已发送 Ctrl+Alt+Del") : L10n.tr("指令发送失败，请重试")));
         });
     }
+    void lockWorkstation() {
+        if (viewOnly) return;
+        execute(() -> {
+            boolean sent = connected && nLockWorkstation(handle);
+            ui(() -> listener.controlFeedback(sent ? L10n.tr("已发送锁定") : L10n.tr("指令发送失败，请重试")));
+        });
+    }
+    void virtualDisplay(boolean enable, int width, int height) {
+        if (viewOnly) return;
+        execute(() -> {
+            boolean sent = connected && nVirtualDisplay(handle, enable, width, height);
+            ui(() -> listener.controlFeedback(sent ? L10n.tr("已切换合并屏") : L10n.tr("指令发送失败，请重试")));
+        });
+    }
     void sendFile(android.net.Uri uri){
         if(closed||viewOnly)return;
         if(sendingFile){listener.controlFeedback(L10n.tr("请等待当前文件发送完成"));return;}
@@ -619,6 +633,8 @@ final class NativeSession implements AutoCloseable {
     private static native boolean nPresenceRequest(long handle,byte[] data);
     private static native boolean nClipboard(long handle, byte[] data);
     private static native boolean nSecureAttention(long handle);
+    private static native boolean nLockWorkstation(long handle);
+    private static native boolean nVirtualDisplay(long handle,boolean enable,int width,int height);
     private static native boolean nPrivacy(long handle,int flag,boolean blockLocalInput);
     private static native void nFileDirectory(long handle,String directory);
     private static native boolean nSendFile(long handle,String path,byte[] name);

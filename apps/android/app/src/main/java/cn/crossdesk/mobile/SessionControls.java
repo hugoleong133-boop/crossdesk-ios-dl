@@ -24,6 +24,7 @@ final class SessionControls extends FrameLayout {
         void retryVideoSettings();
         default void displayResolution(RemoteDisplayResolutions.Mode mode) { }
         void sendFile(); void saveFile(); void secureAttention();
+        void lockWorkstation(); void virtualDisplay();
         default void releasePhysicalKeys() { }
         default void toggleMicrophone() { }
         default void togglePrivacy() { }
@@ -334,6 +335,9 @@ final class SessionControls extends FrameLayout {
             privacyFeedback=ui.text("",11,false);privacyFeedback.setTextColor(SECONDARY);privacyFeedback.setPadding(0,ui.dp(7),0,0);privacyFeedback.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);body.addView(privacyFeedback);renderPrivacy();
             ui.gap(body,7);transferLabel=ui.text(transferStatus,11,false);transferLabel.setTextColor(SECONDARY);transferLabel.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);body.addView(transferLabel);
             saveFileButton=ui.action(L10n.tr("保存收到的文件"),BLUE,actions::saveFile);body.addView(saveFileButton);renderFileStatus();
+        ui.gap(body,7);
+        body.addView(ui.action(L10n.tr("锁定"),BLUE,actions::lockWorkstation));
+        body.addView(ui.action(L10n.tr("合并屏"),BLUE,actions::virtualDisplay));
         }else if(page.equals("network")){
             networkPage(body);
         }else{

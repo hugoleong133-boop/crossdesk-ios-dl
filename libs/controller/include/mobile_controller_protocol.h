@@ -27,6 +27,18 @@ inline std::string SecureAttentionMessage() {
   action.c.flag = send_sas;
   return action.to_json();
 }
+inline std::string LockWorkstationMessage() {
+  RemoteAction action{};
+  action.type = service_command;
+  action.c.flag = lock_workstation;
+  return action.to_json();
+}
+inline std::string VirtualDisplayMessage(bool enable, int width, int height) {
+  RemoteAction action{};
+  action.type = virtual_display;
+  action.vd = {enable, width, height};
+  return action.to_json();
+}
 // A position-free pointer packet. (dx, dy) are host display pixels and only
 // travel with MouseFlag::move. Returns empty for values the host would reject.
 inline std::string RelativeMouseMessage(int flag, float dx, float dy, int wheel) {
