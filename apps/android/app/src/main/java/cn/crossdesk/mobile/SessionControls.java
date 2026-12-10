@@ -566,7 +566,12 @@ final class SessionControls extends FrameLayout {
                     layoutOrb();
                 } else {
                     if (!moved && distance <= ui.dp(4)) return;
-                    gameVideo.dragMouseGrip(dx, dy);
+                    // Apply the movement in history-sized steps so fast drags of
+                    // the collapsed mouse icon do not skip or jitter.
+                    int steps = event.getHistorySize() + 1;
+                    for (int step = 0; step < steps; step++) {
+                        gameVideo.dragMouseGrip(dx / steps, dy / steps);
+                    }
                     startX = rawX; startY = rawY;
                 }
                 moved = true;
