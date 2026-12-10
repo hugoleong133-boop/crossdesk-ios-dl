@@ -532,6 +532,7 @@ struct RemoteSessionView: View {
             switch action {
             case .send: showingFileImporter = true
             case .download: showingFileBrowser = true
+            case .photo: showingPhotoPicker = true
             }
         }
     }
