@@ -21,11 +21,6 @@
 
 namespace crossdesk {
 
-// When true, the GDI backend additionally exposes a synthetic "merged" display
-// whose rect is the union of all monitors (full virtual desktop) for the
-// controller "合并屏" mode.
-extern std::atomic<bool> g_merged_capture_enabled;
-
 class ScreenCapturerGdi : public ScreenCapturer {
  public:
   explicit ScreenCapturerGdi(const std::atomic<int>* live_frame_rate = nullptr);
@@ -47,6 +42,7 @@ class ScreenCapturerGdi : public ScreenCapturer {
   int ResetToInitialMonitor() override;
 
   std::vector<DisplayInfo> GetDisplayInfoList() override {
+    std::lock_guard lock(displays_mutex_);
     return display_info_list_;
   }
   int GetCurrentMonitorIndex() const override {
@@ -56,10 +52,12 @@ class ScreenCapturerGdi : public ScreenCapturer {
  private:
   static BOOL CALLBACK EnumMonitorProc(HMONITOR hMonitor, HDC, LPRECT,
                                        LPARAM data);
-  void EnumerateDisplays();
+  static std::vector<DisplayInfo> EnumerateDisplays();
+  bool RefreshDisplayBounds(std::vector<DisplayInfo>& slots);
   void CaptureLoop();
 
  private:
+  std::mutex displays_mutex_;
   std::vector<DisplayInfo> display_info_list_;
   std::atomic<bool> running_{false};
   std::atomic<bool> paused_{false};

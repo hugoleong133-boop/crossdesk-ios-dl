@@ -109,6 +109,13 @@ void PrivacyController::Enable(bool block_input, bool wait_for_recovery) {
   SetState(PrivacyState::starting, "Enabling privacy screen");
   WakeLocked();
 }
+
+void PrivacyController::Preload() {
+  std::lock_guard lock(mutex_);
+  if (quit_) return;
+  preload_pending_ = true;
+  WakeLocked();
+}
 void PrivacyController::EnableOnConnection() {
   std::lock_guard lock(mutex_);
   EnableOnConnectionLocked();
@@ -124,6 +131,7 @@ void PrivacyController::EnableOnConnectionLocked() {
   failure_.clear();
   started_ = Now();
   SetState(PrivacyState::starting, "Enabling privacy on connection");
+  preload_pending_ = true;
   WakeLocked();
 }
 void PrivacyController::Disable() {
@@ -134,8 +142,10 @@ void PrivacyController::DisableLocked() {
   // A suspended session is no longer engaged, but still has automatic intent.
   automatic_enable_ = false;
   resume_after_unlock_ = false;
-  // Nothing to restore when privacy is already off and no cleanup is retrying.
-  if (quit_ || (!engaged_.load() && !disable_pending_)) return;
+  // A preloaded (not yet engaged) high-band broker still needs teardown, so do
+  // not return early when privacy is off: always run the recovery path on
+  // disconnect/disable so a warmed-up cover cannot linger over the desktop.
+  if (quit_) return;
   enable_pending_ = false;
   failure_.clear();
   disable_pending_ = true;
@@ -250,6 +260,13 @@ void PrivacyController::Run(Factory factory) {
           SetState(caps.overlay ? PrivacyState::off : PrivacyState::unsupported,
                    caps.reason);
         }
+      }
+      if (preload_pending_ && backend_ && !engaged_.load()) {
+        preload_pending_ = false;
+        lock.unlock();
+        std::string preload_error;
+        backend_->Preload(preload_error);
+        lock.lock();
       }
       if (disable_pending_) {
         if (backend_) {

@@ -10,6 +10,8 @@ Start with [download and installation](../README.md#download). This guide covers
 
 ## Installation details and permissions
 
+Windows Setup prepares the Amyuni virtual display driver and standard VB-CABLE, reusing drivers already on the host. CrossDesk attaches a virtual monitor when a headless session or privacy mode needs one. The portable edition prepares the drivers on first use.
+
 Linux provides two standalone packages per architecture. **Choose one**:
 
 | Package | Intended use |
@@ -140,7 +142,7 @@ Each connection opens its own control window. The first connection uses the defa
 
 | Control | Action |
 | --- | --- |
-| Display tabs in the title bar | Select a tab to switch monitors. If the remote host supports it, use the button on the tab to open that monitor in a separate view-only window. |
+| Display tabs in the title bar | Select a tab to switch monitors. Use its detach button to move that monitor to a separate window. At least one monitor stays in the main window. Close a detached window to return its tab. Click, drag, scroll or type in the detached window to control that monitor. View-only mode applies to all windows in the session. |
 | View only | Click the monitor with an eye in the session toolbar to turn on view-only mode. The button is highlighted while the mode is on. Click it again to resume control. You can still listen to audio, switch monitors and adjust video quality. |
 | Speaker | Play / mute remote audio |
 | Microphone | Send the controller's default microphone to a host application. See [Microphone forwarding](#microphone-forwarding). |
@@ -156,7 +158,7 @@ Each connection opens its own control window. The first connection uses the defa
 
 On macOS, fullscreen moves the session into its own Space. Swipe left or right with three fingers on the trackpad to switch between that Space and the desktop.
 
-**Settings → General → Interface → Immersive fullscreen** is on by default. The local menu bar and Dock stay hidden and the session toolbar starts at the bottom. To switch monitors or open a separate view-only window, leave immersive fullscreen and use the display tabs in the title bar. To use Split View alongside a local app, turn off immersive fullscreen and save. If the session is already fullscreen, exit fullscreen first, then choose Split View from the green window button. The menu bar and Dock return to their usual behavior the next time the session enters fullscreen.
+**Settings → General → Interface → Immersive fullscreen** is on by default. The local menu bar and Dock stay hidden and the session toolbar starts at the bottom. To switch monitors or open a separate display window, leave immersive fullscreen and use the display tabs in the title bar. To use Split View alongside a local app, turn off immersive fullscreen and save. If the session is already fullscreen, exit fullscreen first, then choose Split View from the green window button. The menu bar and Dock return to their usual behavior the next time the session enters fullscreen.
 
 Turning on **View only** releases held keys and mouse buttons, stops microphone forwarding and pauses clipboard sync for this connection. Resume control to turn the microphone back on, start a file transfer or change the remote display resolution.
 
@@ -186,20 +188,24 @@ For H.265, Windows can use Media Foundation. CUDA-enabled Windows and Linux x86-
 
 Network statistics show the host encoder and controller decoder actually in use, including software fallback. These details can help diagnose video performance. “—” means the information is unavailable or the host version does not support reporting it.
 
+On a Windows 11 host, turn on the speaker in the session toolbar to hear apps, including those routed to VB-CABLE. With **Sound on controller only** enabled, CrossDesk captures and mutes the host's default playback device. Set `CABLE Input` as the default output to hear it in this mode.
+
 <a id="microphone-forwarding"></a>
 
 ### Microphone forwarding
 
-Use your microphone in a call, recording, or browser app on the remote computer. Both computers need a Windows, macOS, or Linux desktop version of CrossDesk that supports microphone forwarding.
+Use your microphone in a call, recording, or browser app on the remote computer. The host needs a Windows, macOS, or Linux desktop version of CrossDesk that supports microphone forwarding. You can also share from an Android, iOS, or HarmonyOS phone or tablet.
 
-1. **On the controller**, connect and click the microphone icon in the session toolbar. Allow CrossDesk to use the microphone if prompted. CrossDesk uses the controller’s default audio input.
-2. **On the host**, open the app you want to use. In its microphone settings, select the device listed below. Speak into the controller’s microphone and check that the app’s input meter moves.
-3. **To stop sharing**, click the microphone icon again or disconnect. Sharing starts off in every new session. One controller at a time can share a microphone with a host. The speaker button separately controls the audio you hear from the host.
+1. **On the controller**, connect and click the microphone icon in the session toolbar. On mobile, open the floating session menu and tap **Share microphone**. Allow CrossDesk to use the microphone if prompted. CrossDesk uses the controller’s default audio input.
+2. **On the host**, open the app you want to use. When the first controller connects to a Windows host, CrossDesk selects `CABLE Output` as the default recording and communications microphone. Apps can use the system default. In apps configured for a specific microphone, select the device listed below. After enabling sharing on the controller, speak into its microphone and check that the host app’s input meter moves.
+3. **To stop sharing**, click the microphone icon again or disconnect. On mobile, entering the background or switching to view-only mode also stops sharing. Tap the microphone control to share again. Sharing starts off in every new session. One controller at a time can share a microphone with a host. The speaker button separately controls the audio you hear from the host.
+
+When the last controller disconnects, CrossDesk restores the Windows host’s previous default microphones. If you chose a different default microphone during the session, CrossDesk keeps your selection.
 
 | Host | Microphone to select in the host app | First-time setup |
 | --- | --- | --- |
 | macOS | `CrossDesk Microphone` | The CrossDesk installer includes the virtual microphone. |
-| Windows | `CABLE Output (VB-Audio Virtual Cable)` | On the host, open **Settings → General → Privacy → Receive a remote microphone** in CrossDesk. Click **Download VB-CABLE**, install the standard driver, and enable `CABLE Input`. You can also visit the [VB-CABLE website](https://vb-audio.com/Cable/). |
+| Windows | `CABLE Output (VB-Audio Virtual Cable)` | Windows Setup prepares the driver. You can share the microphone as soon as its audio endpoints are ready. The portable edition installs a missing driver on first use. To install ahead of time or retry, open **Settings → General → Privacy → Receive a remote microphone**. If you just removed VB-CABLE, restart before reinstalling. VB-CABLE is donationware from VB-Audio. [Support the author or buy a license](https://vb-audio.com/Cable/). |
 | Linux | `CrossDesk-Microphone` | CrossDesk creates the device in the desktop user's audio session when sharing starts. |
 
 <a id="macos-virtual-microphone"></a>
@@ -278,16 +284,20 @@ Open **☰ → Settings** in the top-right corner, choose **General / DeskHub**,
 | Save remote screen previews | On by default. When disabled, the thumbnail area shows the remote device’s platform and existing previews are cleared; connection records and passwords are preserved |
 | Sound on controller only | Off by default. Enable and save on the host. Muting starts with the first listener and ends when the last listener stops or disconnects. On Windows and Linux this covers the default output. Apps routed to other devices can still play locally. macOS requires version 14.2 or later and permission to record system audio. |
 | Privacy screen on connect | Off by default. Enable it to turn on the privacy screen when a controller connects. The controller can also toggle it from the session toolbar. |
-| Privacy screen mode | Windows x64 and macOS default to **Privacy notice** and also offer **Black screen**. On a Windows x86 host, only **Turn off physical displays** is selectable. The other two modes appear dimmed. Linux X11 defaults to **Black screen**. Select **Turn off physical displays** and save to use it the next time privacy starts. Windows uses the CrossDesk virtual display driver, macOS 14 or later uses a virtual display, and Linux X11 keeps the desktop while disabling physical outputs. Ending privacy or disconnecting restores the displays. Wayland sessions currently do not support privacy screens. |
+| Privacy screen mode | Windows x64 and macOS default to **Privacy notice** and also offer **Black screen**. On a Windows x86 host, only **Turn off physical displays** is selectable. The other two modes appear dimmed. Select **Turn off physical displays** and save to use it the next time privacy starts. Windows uses the CrossDesk virtual display driver and macOS 14 or later uses a virtual display. Ending privacy or disconnecting restores the displays. Linux X11 always uses **Black screen** and has no mode selector. Wayland sessions currently do not support privacy screens. |
 | Allow privacy screen unlock while controlled | Lets someone at the computer exit the privacy screen with the local keyboard shortcut. Applies to every privacy screen mode. |
 | Lock screen on disconnect | Off by default. When enabled, CrossDesk requests a desktop lock after the last controller disconnects, on desktops that support locking. |
-| HTTP proxy | Enter the HTTP proxy supplied by your network administrator, such as `proxy.example:8080`, and save to reconnect. Clear the field and save for direct access. The proxy must allow unauthenticated CONNECT to the signaling server port (TCP 9099 for the public service). Audio, video, and file transfer still require a working P2P or TURN path. |
+| Network proxy | In Network settings, select the system proxy or enter a manual HTTP or SOCKS5 endpoint. Enter credentials separately if needed. Check tests the draft against the ID signaling service. Save applies it to incoming and outgoing ID sessions on this computer. Select No proxy to restore your previous connection policy. |
 | Self-Hosted Config | Click Edit to set the server address and signaling port, then enable the switch on the right |
 | Auto Start | Installed Windows Release builds use the same ID and password before and after sign-in, with the GUI attaching to the background service after login. Unavailable in portable and Debug Windows builds. With Auto Start enabled, CrossDesk starts in the system tray at desktop login. Open the main window from the tray. |
 | Enable Daemon | On Windows / macOS / Linux desktops, saving immediately enables or disables restart after an abnormal exit. Normal exit or logoff does not relaunch the app; headless console mode does not use the built-in daemon |
 | File Save Path | Choose where received files are saved |
 
-On Android, iOS / iPadOS, and HarmonyOS phones and tablets, open **Settings → Server → HTTP proxy**, enter the proxy address, and tap **Done**. This setting applies to both the public and custom servers. Clear it to reconnect directly.
+With a network proxy enabled, the computer connects to both signaling and the TURN/TCP or TURN/TLS relay through that proxy. The proxy must permit both destinations. A successful check confirms ID signaling connectivity. Relay connectivity is verified when a session starts. HTTP 403 means the proxy refused the displayed target. HTTP 407 means it requires authentication. The default public signaling port is TCP 9099. Self-hosted connections use the configured port.
+
+An existing HTTP proxy keeps its signaling-only behavior after upgrading. To route video, audio, input and files through the proxy, select manual mode and save. System mode reads a fixed proxy endpoint. Networks that require PAC/WPAD or per-destination exceptions need a manual endpoint suitable for both services. A Windows host running before sign-in needs access to the saved endpoint. HTTP Basic and SOCKS5 username/password credentials travel over the client-to-proxy TCP connection. Use these modes over a trusted network.
+
+On Android, iOS / iPadOS, and HarmonyOS phones and tablets, open **Settings → Server → Network proxy**. Existing HTTP addresses initially apply only to signaling. To route a remote session, enable **Use proxy for remote sessions**, enter an HTTP or SOCKS5 proxy that permits unauthenticated access, and tap **Done**. Clear the address to restore direct access.
 
 The connection mode in the Network group is independent of the relay settings used for ID connections:
 
@@ -343,7 +353,9 @@ CrossDesk checks for new versions on startup. You can also open **Menu → About
 
 ### Feedback and diagnostic logs
 
-Open **☰ → Feedback & suggestions → Export diagnostic logs** in the main window and open the ZIP at the path shown. `environment.txt` lists the version, source revisions and time range covered by each log. For Windows sign-in issues, look under `host/` for the end of each available background host log (up to 2 MiB each). Check `environment.txt` for missing logs.
+Open **☰ → Feedback & suggestions → Export diagnostic logs** in the main window and open the ZIP at the path shown. For Windows capture issues, start with `crossdesk-wgc.log`. Service and session helper logs are under `service/` and `session_helper/`. Logs from a background host with a separate log directory are under `host/`. If the host disconnects during the current GUI session, the exporter checks its last reported directories and notes this in the manifest. If a portable session helper uses its account profile, look under `profile/session_helper/`.
+
+The archive includes current logs and up to three rotated files per log. The newest backup ends in `.1.log`. Log contents are limited to 24 MiB in total. Larger collections retain the end of each file, with more space for current logs and newer backups. `environment.txt` lists the version, source revisions, each exported log’s time range, and any truncation or read failures.
 
 The archive contains unredacted logs. Review them before selecting **Give feedback on GitHub**. Include the time of the issue, both operating systems and versions, and the connection mode in your report.
 
@@ -371,10 +383,13 @@ The native iOS, Android and HarmonyOS controllers offer these input modes in the
 | Move the pointer or click a specific spot | **Relative mouse** moves the pointer like a trackpad. **Absolute mouse** clicks where you tap, including when the mouse bar is visible. |
 | Click a small target precisely | Show the **Virtual mouse**. In relative mode, slide a finger across the video to aim the arrow, then press the virtual left button. |
 | Move the mouse buttons with the pointer | The panel starts in the lower-right corner. Drag its top edge to reposition it. Turn on **Virtual mouse buttons follow the pointer** in **Session settings → Mouse control** to move the pointer and panel together. |
-| Pinch to zoom inside a remote app | Exit game mode and turn on **Native touch**. The remote app receives the touch contacts and handles the gesture. Tap the button again to return to mouse gestures. |
-| Play with a stick and action buttons | Open **Game mode**. The stick defaults to WASD. Tap the gear to move, resize or rebind controls, and use **Layout profiles** to keep multiple layouts. |
+| Pinch to zoom inside a remote app | Turn on **Native touch**. The remote app receives the touch contacts and handles the gesture. Outside game mode, turn it off to return to mouse gestures. |
+| Select a point on a map in game mode | On a host that supports touch input, open **Game mode** and tap a waypoint outside the controls. You can tap while holding the stick and swipe open space to turn. Also turn on **Native touch** to drag or pinch the map. |
+| Play with a stick and action buttons | Open **Game mode**. The stick defaults to WASD. In the floating menu, tap **Edit game controls** to move, resize or rebind controls. Use **Layout profiles** to keep multiple layouts. Tap the checkmark to resume play. |
 
 On iOS, Android and HarmonyOS phones and tablets, open **Settings → Session settings**, select a recent device, and turn on **Use device-specific settings** to start it with a copy of your global defaults. Changes to input and video settings then apply to that device. Turning the switch off clears its custom settings and restores the global defaults. In-session changes to video quality, frame rate and adaptation preference are saved after the host confirms them.
+
+**Settings → Enter Picture in Picture when switching apps** is on by default for all remote devices. Turn it off to hide the remote screen when you leave CrossDesk.
 
 **Native touch** appears when the host reports support. Windows requires a regular user desktop with touch injection support. On Linux X11, CrossDesk needs write access to `/dev/uinput` and Xorg must recognize the virtual touchscreen. On Wayland, the desktop portal must grant touchscreen access to the shared session. HarmonyOS PCs require input injection permission. For a Mac host, use relative or absolute mouse mode.
 
