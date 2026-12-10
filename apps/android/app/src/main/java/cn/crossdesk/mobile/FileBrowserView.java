@@ -75,14 +75,15 @@ final class FileBrowserView extends LinearLayout {
                 boolean directory = entry.optBoolean("directory", false);
                 String full = entry.optString("path", "");
                 if (full.isEmpty()) full = RemoteFileBrowser.join(path, name);
+                final String fullPath = full;
                 TextView row = ui.text((directory ? "📁 " : "📄 ") + name +
                         (directory ? "" : "   " + size(entry.optLong("size", 0))), 15, false);
                 row.setPadding(0, ui.dp(10), 0, ui.dp(10));
-                row.setOnClickListener(v -> { if (directory) load(full); });
+                row.setOnClickListener(v -> { if (directory) load(fullPath); });
                 list.addView(row);
                 if (!directory) {
                     list.addView(ui.action("下载", MobileUi.BLUE,
-                            () -> browser.download(Collections.singletonList(full))));
+                            () -> browser.download(Collections.singletonList(fullPath))));
                 }
             }
             if (entries.length() == 0) list.addView(ui.text("空目录", 13, false));
