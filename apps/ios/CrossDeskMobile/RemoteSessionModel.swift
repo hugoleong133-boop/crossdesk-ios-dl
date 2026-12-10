@@ -530,6 +530,8 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     @Published private(set) var superScreenSize = CGSize.zero
     @Published private(set) var unlockBannerVisible = false
     private var autoUnlockPrompted = false
+    /// Quick file-only sessions must never auto-unlock the controlled computer.
+    var suppressAutoUnlock = false
     @Published private(set) var frameCount: UInt64 = 0
     @Published private(set) var history = SignalServerConfiguration.official.history
     @Published private(set) var recentConnections: [RecentConnection] = []
@@ -1609,7 +1611,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     /// Reveal the lock-screen "使用面容ID解锁电脑" button as soon as a session that
     /// has a saved sign-in credential becomes visible, and auto-prompt Face ID once.
     private func presentUnlockIfNeeded() {
-        guard hasNetworkConsent, unlock.configured, !autoUnlockPrompted else { return }
+        guard !suppressAutoUnlock, hasNetworkConsent, unlock.configured, !autoUnlockPrompted else { return }
         autoUnlockPrompted = true
         unlockBannerVisible = true
         guard unlock.faceID else { return }

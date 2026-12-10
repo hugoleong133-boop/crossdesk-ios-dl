@@ -611,8 +611,12 @@ private struct ConnectionHomeView: View {
                                 connection: connection,
                                 thumbnail: session.thumbnailImage(for: connection),
                                 online: session.isRecentConnectionOnline(connection),
-                                connect: { connectOrPromptForPassword(for: connection.remoteID) },
+                                connect: {
+                                    session.suppressAutoUnlock = false
+                                    connectOrPromptForPassword(for: connection.remoteID)
+                                },
                                 quickFileAction: { action in
+                                    session.suppressAutoUnlock = true
                                     session.pendingQuickFileAction = action
                                     connectOrPromptForPassword(for: connection.remoteID)
                                 },
