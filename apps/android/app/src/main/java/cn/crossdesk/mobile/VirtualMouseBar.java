@@ -24,6 +24,8 @@ final class VirtualMouseBar extends LinearLayout {
     private final RemoteMouseInput input;
     private final MobileUi ui;
     private final TextView[] keys = new TextView[3];
+    private LinearLayout row;
+    private boolean collapsed;
     private int generation;
 
     VirtualMouseBar(MobileUi ui, RemoteMouseInput input) {
@@ -43,6 +45,8 @@ final class VirtualMouseBar extends LinearLayout {
         LinearLayout row = ui.row();
         row.setPadding(ui.dp(4), 0, ui.dp(4), 0);
         row.setMotionEventSplittingEnabled(true);
+        this.row = row;
+        dragHandle.setOnClickListener(v -> setCollapsed(!collapsed));
         addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, ui.dp(48)));
         keys[0] = key(L10n.tr("鼠标左键，按住并拖动，松开结束拖拽"), 0);
         keys[1] = key(L10n.tr("鼠标滚轮，上下滑动，可滑出按键范围"), 1);
@@ -168,4 +172,11 @@ final class VirtualMouseBar extends LinearLayout {
     }
     @Override protected void onDetachedFromWindow() { cancelInput(); super.onDetachedFromWindow(); }
     @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused); if (!focused) cancelInput(); }
+
+    void setCollapsed(boolean value) {
+        if (collapsed == value) return;
+        collapsed = value;
+        if (row != null) row.setVisibility(value ? GONE : VISIBLE);
+        setContentDescription(L10n.tr(value ? "展开虚拟鼠标" : "收起为小图标"));
+    }
 }

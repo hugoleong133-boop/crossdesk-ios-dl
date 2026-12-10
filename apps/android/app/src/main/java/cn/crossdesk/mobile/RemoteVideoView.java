@@ -71,6 +71,8 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
     // 双指轻点抬起后要按落点补一次右键，位置在第二指按下时确定。
     private float rightClickX, rightClickY;
     private boolean dragging, mouseStrokeActive, multiFinger, relative, viewportPanActive;
+    private boolean singlePanActive;
+    private float singlePanLastX, singlePanLastY;
     private float lastX,lastY,gestureX,gestureY;
     private float pinchSpan;
     private long touchRevision;
@@ -829,6 +831,31 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
     private boolean touch(MotionEvent e) {
         if (isMouse(e)) return hardwareMouse(e);
         int action = e.getActionMasked();
+        // Zoomed picture: a single finger pans the enlarged view instead of
+        // clicking the remote pointer (matches the iOS one-finger drag).
+        if (!gameMode && !session.isViewOnly() && viewport.isZoomed() &&
+                e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
+            if (action == MotionEvent.ACTION_DOWN && e.getPointerCount() == 1) {
+                singlePanActive = true;
+                singlePanLastX = e.getX();
+                singlePanLastY = e.getY();
+                lastTapTime = -1;
+                return true;
+            }
+            if (singlePanActive && action == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1) {
+                float dx = e.getX() - singlePanLastX;
+                float dy = e.getY() - singlePanLastY;
+                singlePanLastX = e.getX();
+                singlePanLastY = e.getY();
+                viewport.panBy(dx, dy);
+                applyViewport();
+                return true;
+            }
+            if (singlePanActive && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)) {
+                singlePanActive = false;
+                return true;
+            }
+        }
         if (action == MotionEvent.ACTION_CANCEL ||
                 e.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER ||
                 (action == MotionEvent.ACTION_DOWN && !viewport.contains(e.getX(), e.getY()))) {

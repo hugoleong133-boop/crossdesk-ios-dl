@@ -57,6 +57,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private RecentConnections history;
     private boolean superScreenActive;
     private RemoteFileBrowser fileBrowser;
+    private SecretStore unlockSecrets;
     private final RecentConnectionPresence recentPresence=new RecentConnectionPresence();
     private LinearLayout recentGrid;
     private TextView recentCount, recentFilterButton;
@@ -144,7 +145,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         super.onCreate(state);
         getSystemService(InputManager.class).registerInputDeviceListener(inputDevices, null);
         getSystemService(android.net.ConnectivityManager.class).registerDefaultNetworkCallback(signalingNetwork);
-        ui=new MobileUi(this);history=new RecentConnections(this);
+        ui=new MobileUi(this);history=new RecentConnections(this);unlockSecrets=new SecretStore(this);
         pageHost=new PageHost(this);setContentView(pageHost);
         // Session menus, editors and view-only mode can change within the
         // same window. Observe the activity tree once across reconnections.
@@ -633,6 +634,8 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
                 FileBrowserView view=new FileBrowserView(MainActivity.this,ui,fileBrowser,dialog::dismiss);
                 dialog.setContentView(view);dialog.show();
             }
+            public void setUnlockPassword(){MainActivity.this.setUnlockPassword();}
+            public void fingerprintUnlock(){MainActivity.this.fingerprintUnlock();}
             public void virtualDisplay(){if(session!=null){superScreenActive=!superScreenActive;session.virtualDisplay(superScreenActive,0,0);}}
             public boolean layoutTextEnabled(){return useLayoutText() && !physicalKeyboard.hasShortcutModifier();}
             public void releasePhysicalKeys(){ releaseKeys(); }
@@ -1095,6 +1098,22 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         if(aboutPages==null)aboutPages=new AboutPages(this,ui,this::settings,appUpdates);aboutPages.show();
     }
     private void sendText(String value){sendTextEdit(0,value);}
+    private void setUnlockPassword(){
+        EditText input=field("Windows 登录密码",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        new AlertDialog.Builder(this).setTitle("设置指纹解锁密码").setView(input)
+                .setPositiveButton("保存",(d,w)->{
+                    try{unlockSecrets.put("windowsUnlock.v1",input.getText().toString());toast("已保存");}
+                    catch(Exception e){toast("保存失败");}
+                }).setNegativeButton("取消",null).show();
+    }
+    private void fingerprintUnlock(){
+        String pwd;
+        try{pwd=unlockSecrets.get("windowsUnlock.v1");}catch(Exception e){pwd="";}
+        if(pwd==null||pwd.isEmpty()){toast("请先设置解锁密码");setUnlockPassword();return;}
+        FingerprintUnlock.authenticate(this,"指纹解锁电脑",
+                ()->runOnUiThread(()->{sendText(pwd);sendKeyChord(0x0D);toast("已发送密码");}),
+                reason->runOnUiThread(()->toast(reason)));
+    }
     private boolean sendTextEdit(int count,String value){
         if(session==null)return false;
         if(session.textEdit(count,value))return true;
