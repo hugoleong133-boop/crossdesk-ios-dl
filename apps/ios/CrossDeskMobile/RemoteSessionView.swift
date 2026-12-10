@@ -277,7 +277,8 @@ struct RemoteSessionView: View {
             }
         }
         .onAppear {
-            gameActive = !session.viewOnly && session.preferences.gameMode && !session.privacyScreen.unlockNotice            mouseInput.send = { x, y, flag, wheel in
+            gameActive = !session.viewOnly && session.preferences.gameMode && !session.privacyScreen.unlockNotice
+            mouseInput.send = { x, y, flag, wheel in
                 cursorPosition = CGPoint(x: CGFloat(x), y: CGFloat(y))
                 if flag == 1 || flag == 3 || flag == 5 { systemKeyboardContext.remoteFocusWillChange() }
                 switch flag {

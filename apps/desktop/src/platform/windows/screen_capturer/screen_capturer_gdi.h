@@ -21,6 +21,8 @@
 
 namespace crossdesk {
 
+extern std::atomic<bool> g_merged_capture_enabled;
+
 class ScreenCapturerGdi : public ScreenCapturer {
  public:
   explicit ScreenCapturerGdi(const std::atomic<int>* live_frame_rate = nullptr);
