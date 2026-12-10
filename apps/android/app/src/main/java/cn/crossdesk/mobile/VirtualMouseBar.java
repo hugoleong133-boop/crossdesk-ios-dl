@@ -185,21 +185,34 @@ final class VirtualMouseBar extends LinearLayout {
     @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused); if (!focused) cancelInput(); }
 
     void setCollapsed(boolean value) {
-        if (collapsed == value) return;
-        collapsed = value;
-        if (row != null) row.setVisibility(value ? GONE : VISIBLE);
-        if (collapseButton != null) collapseButton.setText(value ? "🖱" : "−");
-        android.view.ViewGroup.LayoutParams lp = getLayoutParams();
-        if (lp != null) {
-            lp.width = ui.dp(value ? 52 : WIDTH_DP);
-            lp.height = ui.dp(value ? 52 : HEIGHT_DP);
-            setLayoutParams(lp);
+        try {
+            collapsed = value;
+            if (row != null) row.setVisibility(value ? GONE : VISIBLE);
+            if (collapseButton != null) {
+                collapseButton.setText(value ? "\uD83D\uDDB1" : "\u2715");
+                collapseButton.setTextColor(value ? Color.WHITE : 0xFF222222);
+                android.view.ViewGroup.LayoutParams bp = collapseButton.getLayoutParams();
+                if (bp instanceof FrameLayout.LayoutParams) {
+                    ((FrameLayout.LayoutParams) bp).gravity = value
+                            ? (Gravity.CENTER) : (Gravity.END | Gravity.CENTER_VERTICAL);
+                    collapseButton.setLayoutParams(bp);
+                }
+            }
+            android.view.ViewGroup.LayoutParams lp = getLayoutParams();
+            if (lp != null) {
+                lp.width = ui.dp(value ? 52 : WIDTH_DP);
+                lp.height = ui.dp(value ? 52 : HEIGHT_DP);
+                setLayoutParams(lp);
+            }
+            if (dragHandle != null && dragHandle.getLayoutParams() != null) {
+                dragHandle.getLayoutParams().height = ui.dp(value ? 52 : 20);
+            }
+            setBackground(value ? ui.background(0x66000000, 26) : shellBackground);
+            requestLayout();
+            setContentDescription(L10n.tr(value ? "展开虚拟鼠标" : "收起为小图标"));
+        } catch (Throwable ignored) {
+            // Never let a layout quirk take the whole remote session down.
+            if (row != null) row.setVisibility(value ? GONE : VISIBLE);
         }
-        if (dragHandle != null && dragHandle.getLayoutParams() != null) {
-            dragHandle.getLayoutParams().height = ui.dp(value ? 52 : 20);
-        }
-        setBackground(value ? ui.background(Color.WHITE, 26) : shellBackground);
-        requestLayout();
-        setContentDescription(L10n.tr(value ? "展开虚拟鼠标" : "收起为小图标"));
     }
 }

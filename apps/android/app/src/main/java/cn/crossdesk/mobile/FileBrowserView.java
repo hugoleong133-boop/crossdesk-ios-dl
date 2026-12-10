@@ -60,6 +60,7 @@ final class FileBrowserView extends LinearLayout {
         status.setText("读取中…");
         browser.listPage(target, "", (entries, next, par, resolved, error) -> {
             if (error != null) {
+                if (target.contains("\\") && !target.contains("/")) { load(target.replace("\\", "/")); return; }
                 if (!"@roots".equals(target)) { load("@roots"); return; }
                 status.setText("读取失败：" + error); return;
             }
