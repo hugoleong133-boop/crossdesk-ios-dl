@@ -14,6 +14,7 @@
 #include <AppKit/AppKit.h>
 #include <ApplicationServices/ApplicationServices.h>
 #include <CoreGraphics/CoreGraphics.h>
+#include <Accelerate/Accelerate.h>
 #include <IOKit/IOKitLib.h>
 #include <IOKit/graphics/IOGraphicsLib.h>
 #include <IOSurface/IOSurface.h>
@@ -203,6 +204,10 @@ class API_AVAILABLE(macos(14.0)) ScreenCapturerSckImpl : public ScreenCapturer {
   bool RefreshIdleDisplays(const std::function<bool(size_t)>& accept) override;
 
  private:
+  std::thread merged_thread_;
+  std::atomic_bool merged_stop_{false};
+  void MergedLoop();
+  void CaptureMergedFrame();
   bool merged_screen_ = false;
   int merged_width_ = 0, merged_height_ = 0;
   std::vector<DisplayInfo> display_info_list_;
@@ -536,12 +541,90 @@ bool ScreenCapturerSckImpl::RefreshIdleDisplays(const std::function<bool(size_t)
 }
 
 int ScreenCapturerSckImpl::SetSuperScreen(bool enable, int width, int height) {
-  std::lock_guard<std::mutex> lock(lock_);
-  merged_screen_ = enable;
-  merged_width_ = width;
-  merged_height_ = height;
+  bool was_running = false;
+  {
+    std::lock_guard<std::mutex> lock(lock_);
+    if (merged_screen_ == enable) return 0;
+    merged_screen_ = enable;
+    merged_width_ = width;
+    merged_height_ = height;
+    was_running = capture_requested_;
+  }
+  if (enable) {
+    if (was_running) Stop();
+    merged_stop_.store(false);
+    if (!merged_thread_.joinable())
+      merged_thread_ = std::thread([this] { MergedLoop(); });
+  } else {
+    merged_stop_.store(true);
+    if (merged_thread_.joinable()) merged_thread_.join();
+    if (was_running) Start(show_cursor_);
+  }
   LOG_INFO("macOS capturer: merged screen {} ({}x{})", enable ? "on" : "off", width, height);
   return 0;
+}
+
+void ScreenCapturerSckImpl::MergedLoop() {
+  const int fps = fps_ > 0 ? fps_ : 30;
+  while (!merged_stop_.load()) {
+    @autoreleasepool { CaptureMergedFrame(); }
+    std::this_thread::sleep_for(std::chrono::milliseconds(std::max(1, 1000 / fps)));
+  }
+}
+
+void ScreenCapturerSckImpl::CaptureMergedFrame() {
+  CGImageRef image = CGWindowListCreateImage(
+      CGRectInfinite, kCGWindowListOptionOnScreenOnly, kCGNullWindowID,
+      kCGWindowImageDefault);
+  if (!image) return;
+  const size_t width = CGImageGetWidth(image);
+  const size_t height = CGImageGetHeight(image);
+  if (width < 2 || height < 2 || (width & 1U) || (height & 1U)) {
+    CGImageRelease(image);
+    return;
+  }
+  CVPixelBufferRef buffer = nullptr;
+  if (CVPixelBufferCreate(kCFAllocatorDefault, width, height,
+                          kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
+                          nullptr, &buffer) != kCVReturnSuccess || !buffer) {
+    CGImageRelease(image);
+    return;
+  }
+  std::vector<uint8_t> argb(width * height * 4);
+  CGColorSpaceRef color_space = CGColorSpaceCreateDeviceRGB();
+  CGContextRef ctx = CGBitmapContextCreate(
+      argb.data(), width, height, 8, width * 4, color_space,
+      kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Big);
+  CGColorSpaceRelease(color_space);
+  bool converted = false;
+  if (ctx) {
+    CGContextDrawImage(ctx, CGRectMake(0, 0, width, height), image);
+    CVPixelBufferLockBaseAddress(buffer, 0);
+    auto* y_base = static_cast<uint8_t*>(CVPixelBufferGetBaseAddressOfPlane(buffer, 0));
+    auto* uv_base = static_cast<uint8_t*>(CVPixelBufferGetBaseAddressOfPlane(buffer, 1));
+    const size_t y_stride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 0);
+    const size_t uv_stride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 1);
+    if (y_base && uv_base) {
+      vImage_Buffer src{argb.data(), height, width, width * 4};
+      vImage_Buffer y{y_base, height, width, y_stride};
+      vImage_Buffer uv{uv_base, height / 2, width / 2, uv_stride};
+      const uint8_t permute[4] = {0, 1, 2, 3};
+      converted = vImageConvert_ARGB8888To420Yp8_CbCr8(
+                      &src, &y, &uv, permute, kvImageNoFlags) == kvImageNoError;
+    }
+    CVPixelBufferUnlockBaseAddress(buffer, 0);
+    CGContextRelease(ctx);
+  }
+  CGImageRelease(image);
+  if (!converted) { CVPixelBufferRelease(buffer); return; }
+  ScreenCapturer::cb_desktop_data callback;
+  {
+    std::lock_guard<std::mutex> lock(lock_);
+    if (!merged_screen_ || !capture_requested_) { CVPixelBufferRelease(buffer); return; }
+    callback = _on_data;
+  }
+  if (callback) DeliverPixelBuffer(callback, MakeDisplayStreamId(0), buffer);
+  CVPixelBufferRelease(buffer);
 }
 
 int ScreenCapturerSckImpl::Start(bool show_cursor) {
@@ -661,6 +744,8 @@ void ScreenCapturerSckImpl::SetCaptureFrameRate(int fps) {
 }
 
 int ScreenCapturerSckImpl::Stop() {
+  merged_stop_.store(true);
+  if (merged_thread_.joinable()) merged_thread_.join();
   std::lock_guard<std::mutex> lock(lock_);
   capture_requested_ = false;
   awaiting_recovery_filter_ = false;
