@@ -5,12 +5,12 @@
 !define /ifndef APP_BUILD_DIR "..\..\..\..\build\windows\${TARGET_ARCH}\release"
 
 ; Installer initial constants
-!define PRODUCT_NAME "CrossDesk"
+!define PRODUCT_NAME "玄控"
 !define PRODUCT_VERSION "${VERSION}"
 !define PRODUCT_VERSION_NUMERIC "${VERSION_NUMERIC}"
-!define PRODUCT_PUBLISHER "CrossDesk"
+!define PRODUCT_PUBLISHER "玄控"
 !define PRODUCT_WEB_SITE "https://www.crossdesk.cn/"
-!define APP_NAME "CrossDesk"
+!define APP_NAME "玄控"
 !define UNINSTALL_REG_KEY "CrossDesk"
 !define UNLOCK_CLSID "{FBEC31A3-7425-4EB0-9A95-C0F61B79CF3A}"
 !define UNLOCK_PROVIDER "Software\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers\${UNLOCK_CLSID}"
@@ -30,7 +30,7 @@ RequestExecutionLevel admin
 !include "MUI.nsh"
 !include "nsDialogs.nsh"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "安装程序将安装 CrossDesk，并准备 Amyuni 虚拟显示驱动和 VB-Audio 的 VB-CABLE 虚拟声卡。已有驱动将直接复用。$\r$\n$\r$\nVB-CABLE 是捐赠软件，欢迎在 www.vb-cable.com 支持作者或购买许可。"
+!define MUI_WELCOMEPAGE_TEXT "安装程序将安装 玄控，并准备 Amyuni 虚拟显示驱动和 VB-Audio 的 VB-CABLE 虚拟声卡。已有驱动将直接复用。$\r$\n$\r$\nVB-CABLE 是捐赠软件，欢迎在 www.vb-cable.com 支持作者或购买许可。"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -60,13 +60,13 @@ Var PurgeLocalData
 
 Function .onInit
     ${IfNot} ${AtLeastWin10}
-        MessageBox MB_ICONSTOP|MB_OK "CrossDesk 需要 Windows 10 或更高版本。" /SD IDOK
+        MessageBox MB_ICONSTOP|MB_OK "玄控 需要 Windows 10 或更高版本。" /SD IDOK
         SetErrorLevel 1
         Abort
     ${EndIf}
     !if "${TARGET_ARCH}" == "x64"
         ${IfNot} ${RunningX64}
-            MessageBox MB_ICONSTOP|MB_OK "For 32-bit Windows, use the CrossDesk x86 installer." /SD IDOK
+            MessageBox MB_ICONSTOP|MB_OK "For 32-bit Windows, use the 玄控 x86 installer." /SD IDOK
             SetErrorLevel 1
             Abort
         ${EndIf}
@@ -81,19 +81,19 @@ Function .onInit
 FunctionEnd
 
 Name "${PRODUCT_NAME} ${PRODUCT_VERSION}"
-OutFile "crossdesk-win-${TARGET_ARCH}-${PRODUCT_VERSION}.exe"
+OutFile "xuankong-win-${TARGET_ARCH}-${PRODUCT_VERSION}.exe"
 VIProductVersion "${PRODUCT_VERSION_NUMERIC}"
-VIAddVersionKey /LANG=2052 "CompanyName" "CrossDesk"
-VIAddVersionKey /LANG=2052 "FileDescription" "CrossDesk Installer"
+VIAddVersionKey /LANG=2052 "CompanyName" "玄控"
+VIAddVersionKey /LANG=2052 "FileDescription" "玄控 安装程序"
 VIAddVersionKey /LANG=2052 "FileVersion" "${PRODUCT_VERSION}"
-VIAddVersionKey /LANG=2052 "LegalCopyright" "Copyright (C) CrossDesk contributors"
+VIAddVersionKey /LANG=2052 "LegalCopyright" "Copyright (C) 玄控 contributors"
 VIAddVersionKey /LANG=2052 "OriginalFilename" "crossdesk-win-${TARGET_ARCH}-${PRODUCT_VERSION}.exe"
 VIAddVersionKey /LANG=2052 "ProductName" "${PRODUCT_NAME}"
 VIAddVersionKey /LANG=2052 "ProductVersion" "${PRODUCT_VERSION}"
 !if "${TARGET_ARCH}" == "x64"
-    InstallDir "$PROGRAMFILES64\CrossDesk"
+    InstallDir "$PROGRAMFILES64\玄控"
 !else
-    InstallDir "$PROGRAMFILES\CrossDesk"
+    InstallDir "$PROGRAMFILES\玄控"
 !endif
 InstallDirRegKey HKCU "Software\${PRODUCT_NAME}" "InstallDir"
 ShowInstDetails show
@@ -110,7 +110,7 @@ Section "MainSection"
     nsProcess::_FindProcess "$1"
     Pop $R0
     ${If} $R0 = 0  ;
-        MessageBox MB_ICONQUESTION|MB_YESNO "CrossDesk is running. Do you want to close it and continue the installation?" IDYES closeApp IDNO cancelInstall
+        MessageBox MB_ICONQUESTION|MB_YESNO "玄控 is running. Do you want to close it and continue the installation?" IDYES closeApp IDNO cancelInstall
     ${Else}
         Goto installApp
     ${EndIf}
@@ -217,7 +217,7 @@ Section "Uninstall"
     nsProcess::_FindProcess "$1"
     Pop $R0
     ${If} $R0 = 0
-        MessageBox MB_ICONQUESTION|MB_YESNO "CrossDesk is running. Do you want to close it and uninstall?" IDYES closeApp IDNO cancelUninstall
+        MessageBox MB_ICONQUESTION|MB_YESNO "玄控 is running. Do you want to close it and uninstall?" IDYES closeApp IDNO cancelUninstall
     ${Else}
         Goto uninstallApp
     ${EndIf}
@@ -449,7 +449,7 @@ unregister_with_sc:
     ${If} $0 != 0
     ${AndIf} $0 != 1060
     ${AndIf} $0 != 1062
-        MessageBox MB_ICONSTOP|MB_OK "Failed to stop the CrossDesk service. Uninstall will be aborted."
+        MessageBox MB_ICONSTOP|MB_OK "Failed to stop the 玄控 service. Uninstall will be aborted."
         Abort
     ${EndIf}
     Sleep 1500
@@ -457,7 +457,7 @@ unregister_with_sc:
     ExecWait '"$SYSDIR\sc.exe" delete ${PRODUCT_SERVICE_NAME}' $0
     ${If} $0 != 0
     ${AndIf} $0 != 1060
-        MessageBox MB_ICONSTOP|MB_OK "Failed to remove the CrossDesk service. Uninstall will be aborted."
+        MessageBox MB_ICONSTOP|MB_OK "Failed to remove the 玄控 service. Uninstall will be aborted."
         Abort
     ${EndIf}
 FunctionEnd

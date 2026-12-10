@@ -64,7 +64,7 @@ $Arch = $Arch.ToLowerInvariant()
 $releaseDir = (Resolve-Path -LiteralPath (Join-Path $BuildRoot "windows\$Arch\release")).Path
 
 $application = Get-Item -LiteralPath (Join-Path $releaseDir "CrossDesk.exe")
-if (($application.VersionInfo.FileDescription -eq "CrossDesk Portable") -ne $Portable.IsPresent) {
+if (($application.VersionInfo.FileDescription -like "*Portable*") -ne $Portable.IsPresent) {
   throw "The CrossDesk build in $releaseDir does not match the requested package type."
 }
 

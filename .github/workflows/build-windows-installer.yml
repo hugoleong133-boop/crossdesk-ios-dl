@@ -66,7 +66,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: crossdesk-win-x64-installer
-          path: apps/desktop/scripts/windows/crossdesk-win-x64-*.exe
+          path: apps/desktop/scripts/windows/*-win-x64-*.exe
           if-no-files-found: error
 
       - name: Upload build logs on failure
@@ -76,4 +76,5 @@ jobs:
           name: win-installer-logs
           path: build/**
           if-no-files-found: ignore
+
 
