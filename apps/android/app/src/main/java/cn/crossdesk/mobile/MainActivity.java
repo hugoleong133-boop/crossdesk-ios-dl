@@ -1110,8 +1110,9 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         String pwd;
         try{pwd=unlockSecrets.get("windowsUnlock.v1");}catch(Exception e){pwd="";}
         if(pwd==null||pwd.isEmpty()){toast("请先设置解锁密码");setUnlockPassword();return;}
+        final String password=pwd;
         FingerprintUnlock.authenticate(this,"指纹解锁电脑",
-                ()->runOnUiThread(()->{sendText(pwd);sendKeyChord(0x0D);toast("已发送密码");}),
+                ()->runOnUiThread(()->{sendText(password);sendKeyChord(0x0D);toast("已发送密码");}),
                 reason->runOnUiThread(()->toast(reason)));
     }
     private boolean sendTextEdit(int count,String value){
