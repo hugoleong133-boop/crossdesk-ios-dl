@@ -187,7 +187,6 @@ bool ScreenCapturerGdi::RefreshDisplayBounds(std::vector<DisplayInfo>& slots) {
   }
   return changed;
 }
-}
 
 int ScreenCapturerGdi::Init(const int fps, cb_desktop_data cb) {
   fps_ = fps;
