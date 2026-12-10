@@ -742,14 +742,14 @@ extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(nFileMessage)(
 extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(nLockWorkstation)(JNIEnv*, jclass, jlong handle) {
   auto* s = From(handle);
   if (!s || !s->controller || s->stopping) return false;
-  const auto data = android_controller::LockWorkstationMessage();
+  const auto data = mobile_controller::LockWorkstationMessage();
   return MiniRtcSendReliableDataFrame(s->controller, data.data(), data.size(), kControlStream) == 0;
 }
 extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(nVirtualDisplay)(
     JNIEnv*, jclass, jlong handle, jboolean enable, jint width, jint height) {
   auto* s = From(handle);
   if (!s || !s->controller || s->stopping) return false;
-  const auto data = android_controller::VirtualDisplayMessage(enable, width, height);
+  const auto data = mobile_controller::VirtualDisplayMessage(enable, width, height);
   return !data.empty() &&
       MiniRtcSendReliableDataFrame(s->controller, data.data(), data.size(), kControlStream) == 0;
 }
