@@ -73,7 +73,8 @@ final class FileBrowserView extends LinearLayout {
                 if (entry == null) continue;
                 String name = entry.optString("name", "");
                 boolean directory = entry.optBoolean("directory", false);
-                String full = RemoteFileBrowser.join(path, name);
+                String full = entry.optString("path", "");
+                if (full.isEmpty()) full = RemoteFileBrowser.join(path, name);
                 TextView row = ui.text((directory ? "📁 " : "📄 ") + name +
                         (directory ? "" : "   " + size(entry.optLong("size", 0))), 15, false);
                 row.setPadding(0, ui.dp(10), 0, ui.dp(10));
