@@ -58,6 +58,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private boolean superScreenActive;
     private RemoteFileBrowser fileBrowser;
     private SecretStore unlockSecrets;
+    private int pendingQuickAction;
     private final RecentConnectionPresence recentPresence=new RecentConnectionPresence();
     private LinearLayout recentGrid;
     private TextView recentCount, recentFilterButton;
@@ -455,13 +456,16 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     }
     private void showRecentActions(String server, JSONObject item) {
         String id = item.optString("id");
-        String[] actions = {L10n.tr("连接"), L10n.tr("修改名称"), L10n.tr("修改分组"), L10n.tr("删除记录")};
+        String[] actions = {L10n.tr("连接"), L10n.tr("修改名称"), L10n.tr("修改分组"), L10n.tr("删除记录"), L10n.tr("传输档案"), L10n.tr("从电脑下载"), L10n.tr("发送照片&视频")};
         new AlertDialog.Builder(this).setTitle(RecentConnections.displayName(item)).setItems(actions, (dialog, index) -> {
             switch (index) {
                 case 0: promptConnection(id); break;
                 case 1: editRecentDevice(server, item, false); break;
                 case 2: editRecentDevice(server, item, true); break;
                 case 3: history.delete(server, id); home(""); break;
+                case 4: pendingQuickAction=1; promptConnection(id); break;
+                case 5: pendingQuickAction=2; promptConnection(id); break;
+                case 6: pendingQuickAction=3; promptConnection(id); break;
             }
         }).show();
     }
@@ -627,13 +631,7 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
             public void sendFile(){chooseFile();}public void saveFile(){saveReceivedFile();}public void secureAttention(){MainActivity.this.secureAttention();}
             public void lockWorkstation(){if(session!=null)session.lockWorkstation();}
             public void sendPhoto(){choosePhoto();}
-            public void browseFiles(){
-                if(session==null)return;
-                if(fileBrowser==null)fileBrowser=new RemoteFileBrowser(session);
-                android.app.Dialog dialog=new android.app.Dialog(MainActivity.this);
-                FileBrowserView view=new FileBrowserView(MainActivity.this,ui,fileBrowser,dialog::dismiss);
-                dialog.setContentView(view);dialog.show();
-            }
+            public void browseFiles(){openFileBrowser();}
             public void setUnlockPassword(){MainActivity.this.setUnlockPassword();}
             public void fingerprintUnlock(){MainActivity.this.fingerprintUnlock();}
             public void virtualDisplay(){if(session!=null){superScreenActive=!superScreenActive;session.virtualDisplay(superScreenActive,0,0);}}
@@ -1140,6 +1138,13 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         if(!ready||session==null)return;
         openDocument(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),PICK_FILE);
     }
+    private void openFileBrowser(){
+        if(session==null)return;
+        if(fileBrowser==null)fileBrowser=new RemoteFileBrowser(session);
+        android.app.Dialog dialog=new android.app.Dialog(this);
+        FileBrowserView view=new FileBrowserView(this,ui,fileBrowser,dialog::dismiss);
+        dialog.setContentView(view);dialog.show();
+    }
     private void choosePhoto(){
         if(!ready||session==null)return;
         Intent intent=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
@@ -1298,6 +1303,14 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         // The first success consumes pendingPassword; a duplicate must not save it again.
         if(session==null||ready)return;ready=true;if(progressDialog!=null){progressDialog.dismiss();progressDialog=null;}
         try{history.save(serverKey(),connectedRemote,connectedRemote,hostPlatform,rememberPassword,pendingPassword,session.verifiedKey);}catch(Exception error){toast(L10n.tr("密码保存失败，本次连接仍可使用"));}pendingPassword="";sessionScreen();
+        if(pendingQuickAction!=0){
+            final int quick=pendingQuickAction;pendingQuickAction=0;
+            mainHandler.postDelayed(()->{
+                if(!ready)return;
+                if(session!=null)session.lockWorkstation();
+                if(quick==1)chooseFile();else if(quick==2)openFileBrowser();else if(quick==3)choosePhoto();
+            },1200);
+        }
         if(!canUsePictureInPicture())prepareBackgroundSession(true);
         if(videoSettings.supported&&videoSettings.requestId==0)updateVideoSettings(videoSettings.selection, 0);
         if(foreground&&preferences.getBoolean("networkConsent",false))remoteVersionCheck.connected();
