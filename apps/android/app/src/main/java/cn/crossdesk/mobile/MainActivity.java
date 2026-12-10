@@ -1098,21 +1098,27 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     }
     private void sendText(String value){sendTextEdit(0,value);}
     private void setUnlockPassword(){
-        EditText input=field("Windows 登录密码",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        new AlertDialog.Builder(this).setTitle("设置指纹解锁密码").setView(input)
-                .setPositiveButton("保存",(d,w)->{
-                    try{unlockSecrets.put("windowsUnlock.v1",input.getText().toString());toast("已保存");}
-                    catch(Exception e){toast("保存失败");}
-                }).setNegativeButton("取消",null).show();
+        try {
+            EditText input=field("Windows 登录密码",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            new AlertDialog.Builder(this).setTitle("设置指纹解锁密码").setView(input)
+                    .setPositiveButton("保存",(d,w)->{
+                        try{
+                            if(unlockSecrets==null) unlockSecrets=new SecretStore(MainActivity.this);
+                            unlockSecrets.put("windowsUnlock.v1",input.getText().toString());toast("已保存");
+                        }catch(Throwable e){toast("保存失败");}
+                    }).setNegativeButton("取消",null).show();
+        } catch (Throwable e) { toast("打开设置失败：" + e); }
     }
     private void fingerprintUnlock(){
-        String pwd;
-        try{pwd=unlockSecrets.get("windowsUnlock.v1");}catch(Exception e){pwd="";}
-        if(pwd==null||pwd.isEmpty()){toast("请先设置解锁密码");setUnlockPassword();return;}
-        final String password=pwd;
-        FingerprintUnlock.authenticate(this,"指纹解锁电脑",
-                ()->runOnUiThread(()->{sendText(password);sendKeyChord(0x0D);toast("已发送密码");}),
-                reason->runOnUiThread(()->toast(reason)));
+        try {
+            String pwd;
+            try{pwd=unlockSecrets==null?"":unlockSecrets.get("windowsUnlock.v1");}catch(Throwable e){pwd="";}
+            if(pwd==null||pwd.isEmpty()){toast("请先设置解锁密码");setUnlockPassword();return;}
+            final String password=pwd;
+            FingerprintUnlock.authenticate(this,"指纹解锁电脑",
+                    ()->runOnUiThread(()->{sendText(password);sendKeyChord(0x0D);toast("已发送密码");}),
+                    reason->runOnUiThread(()->toast(reason)));
+        } catch (Throwable e) { toast("指纹解锁不可用：" + e); }
     }
     private boolean sendTextEdit(int count,String value){
         if(session==null)return false;
