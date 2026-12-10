@@ -277,8 +277,7 @@ struct RemoteSessionView: View {
             }
         }
         .onAppear {
-            gameActive = !session.viewOnly && session.preferences.gameMode && !session.privacyScreen.unlockNotice
-            mouseInput.send = { x, y, flag, wheel in
+            gameActive = !session.viewOnly && session.preferences.gameMode && !session.privacyScreen.unlockNotice            mouseInput.send = { x, y, flag, wheel in
                 cursorPosition = CGPoint(x: CGFloat(x), y: CGFloat(y))
                 if flag == 1 || flag == 3 || flag == 5 { systemKeyboardContext.remoteFocusWillChange() }
                 switch flag {
@@ -296,6 +295,9 @@ struct RemoteSessionView: View {
             if let point = session.remoteCursorPosition {
                 mouseInput.position(x: Float(point.x), y: Float(point.y))
             }
+        }
+        .onChange(of: session.isConnected) { connected in
+            if connected { handlePendingQuickFileAction() }
         }
         .onDisappear {
             editingGameControls = false
@@ -505,6 +507,20 @@ struct RemoteSessionView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(true)
+    }
+
+    /// From a recent-device card: connect, keep the host locked, then open the
+    /// transfer/download UI without requiring the user to touch the control page.
+    private func handlePendingQuickFileAction() {
+        guard session.isConnected, let action = session.pendingQuickFileAction else { return }
+        session.pendingQuickFileAction = nil
+        session.lockComputer()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            switch action {
+            case .send: showingFileImporter = true
+            case .download: showingFileBrowser = true
+            }
+        }
     }
 
     private func floatingStatusControls(mouseLayout: VirtualMouseLayout?) -> some View {

@@ -612,6 +612,10 @@ private struct ConnectionHomeView: View {
                                 thumbnail: session.thumbnailImage(for: connection),
                                 online: session.isRecentConnectionOnline(connection),
                                 connect: { connectOrPromptForPassword(for: connection.remoteID) },
+                                quickFileAction: { action in
+                                    session.pendingQuickFileAction = action
+                                    connectOrPromptForPassword(for: connection.remoteID)
+                                },
                                 rename: { session.editRecentConnection(connection.id, alias: $0) },
                                 editGroups: { groupDevice = connection },
                                 delete: {
@@ -729,6 +733,7 @@ private struct RecentConnectionCard: View {
     let thumbnail: UIImage?
     let online: Bool
     let connect: () -> Void
+    let quickFileAction: (QuickFileAction) -> Void
     let rename: (String) -> Void
     let editGroups: () -> Void
     let delete: () -> Void
@@ -847,6 +852,12 @@ private struct RecentConnectionCard: View {
 
     @ViewBuilder private var actions: some View {
         Button(action: connect) { Label(NSLocalizedString("连接", comment: ""), systemImage: "arrow.right") }
+        Button { quickFileAction(.send) } label: {
+            Label(NSLocalizedString("传输档案", comment: ""), systemImage: "folder.badge.plus")
+        }
+        Button { quickFileAction(.download) } label: {
+            Label(NSLocalizedString("从电脑下载", comment: ""), systemImage: "arrow.down.circle")
+        }
         Button {
             nameDraft = connection.displayName
             renaming = true
