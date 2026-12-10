@@ -26,6 +26,7 @@ final class VirtualMouseBar extends LinearLayout {
     private final TextView[] keys = new TextView[3];
     private LinearLayout row;
     private TextView collapseButton;
+    private GradientDrawable shellBackground;
     private boolean collapsed;
     private int generation;
 
@@ -33,7 +34,8 @@ final class VirtualMouseBar extends LinearLayout {
         super(ui.context); this.ui = ui; this.input = input;
         pointerLift = ui.dp(24);
         setOrientation(VERTICAL);
-        GradientDrawable shell = ui.background(Color.WHITE, 18);
+        shellBackground = ui.background(Color.WHITE, 18);
+        GradientDrawable shell = shellBackground;
         shell.setStroke(ui.dp(.5f), 0xFFD4DAE2);
         setBackground(shell);
         setMotionEventSplittingEnabled(true);
@@ -186,7 +188,18 @@ final class VirtualMouseBar extends LinearLayout {
         if (collapsed == value) return;
         collapsed = value;
         if (row != null) row.setVisibility(value ? GONE : VISIBLE);
-        if (collapseButton != null) collapseButton.setText(value ? "+" : "−");
+        if (collapseButton != null) collapseButton.setText(value ? "🖱" : "−");
+        LayoutParams lp = (LayoutParams) getLayoutParams();
+        if (lp != null) {
+            lp.width = ui.dp(value ? 52 : WIDTH_DP);
+            lp.height = ui.dp(value ? 52 : HEIGHT_DP);
+            setLayoutParams(lp);
+        }
+        if (dragHandle != null && dragHandle.getLayoutParams() != null) {
+            dragHandle.getLayoutParams().height = ui.dp(value ? 52 : 20);
+        }
+        setBackground(value ? ui.background(Color.WHITE, 26) : shellBackground);
+        requestLayout();
         setContentDescription(L10n.tr(value ? "展开虚拟鼠标" : "收起为小图标"));
     }
 }

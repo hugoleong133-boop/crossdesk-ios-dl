@@ -572,7 +572,7 @@ final class NativeSession implements AutoCloseable {
         });
     }
     void fileBrowserRequest(byte[] data) {
-        execute(() -> { if (connected && !viewOnly && data != null) nFileMessage(handle, data); });
+        execute(() -> { if (handle != 0 && !viewOnly && data != null) nFileMessage(handle, data); });
     }
     void virtualDisplay(boolean enable, int width, int height) {
         if (viewOnly) return;

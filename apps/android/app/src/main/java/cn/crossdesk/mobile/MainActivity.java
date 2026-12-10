@@ -59,6 +59,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private RemoteFileBrowser fileBrowser;
     private SecretStore unlockSecrets;
     private int pendingQuickAction;
+    private boolean quickFileMode;
     private final RecentConnectionPresence recentPresence=new RecentConnectionPresence();
     private LinearLayout recentGrid;
     private TextView recentCount, recentFilterButton;
@@ -1183,6 +1184,10 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         if(source==null||source!=session||!ready||result!=RESULT_OK||data==null||data.getData()==null)return;
         if(request==PICK_FILE)source.sendFile(data.getData());else if(saved!=null)source.saveFile(saved,data.getData());
     }
+    @Override public void fileBrowserMessage(byte[] data){
+        if(fileBrowser==null && session!=null) fileBrowser=new RemoteFileBrowser(session);
+        if(fileBrowser!=null) fileBrowser.handle(data);
+    }
     @Override public void fileTransfer(String name,double progress,boolean sending,java.io.File received){        if(!ready)return;
         if(received!=null)receivedFile=received;
         String fileStatus=progress<0?L10n.format("{0} 传输失败",name):(sending?L10n.tr("发送 "):L10n.tr("接收 "))+name+(progress>=1?L10n.tr(" · 已完成"):" · "+(int)(progress*100)+"%");
@@ -1302,14 +1307,17 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         // Transport readiness can be reported again after ICE changes its selected path.
         // The first success consumes pendingPassword; a duplicate must not save it again.
         if(session==null||ready)return;ready=true;if(progressDialog!=null){progressDialog.dismiss();progressDialog=null;}
-        try{history.save(serverKey(),connectedRemote,connectedRemote,hostPlatform,rememberPassword,pendingPassword,session.verifiedKey);}catch(Exception error){toast(L10n.tr("密码保存失败，本次连接仍可使用"));}pendingPassword="";sessionScreen();
+        try{history.save(serverKey(),connectedRemote,connectedRemote,hostPlatform,rememberPassword,pendingPassword,session.verifiedKey);}catch(Exception error){toast(L10n.tr("密码保存失败，本次连接仍可使用"));}pendingPassword="";
         if(pendingQuickAction!=0){
+            quickFileMode=true;
             final int quick=pendingQuickAction;pendingQuickAction=0;
             mainHandler.postDelayed(()->{
                 if(!ready)return;
                 if(session!=null)session.lockWorkstation();
                 if(quick==1)chooseFile();else if(quick==2)openFileBrowser();else if(quick==3)choosePhoto();
-            },1200);
+            },300);
+        } else {
+            sessionScreen();
         }
         if(!canUsePictureInPicture())prepareBackgroundSession(true);
         if(videoSettings.supported&&videoSettings.requestId==0)updateVideoSettings(videoSettings.selection, 0);
