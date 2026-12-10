@@ -29,6 +29,13 @@ jobs:
           sudo mv "$RUNNER_TEMP/xmake" /usr/local/bin/xmake
           xmake --version
 
+      - name: Cache build objects
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: macos-${{ runner.arch }}-build-${{ hashFiles('xmake.lua', 'apps/**', 'libs/**') }}
+          restore-keys: macos-${{ runner.arch }}-build-
+
       - name: Configure and build (macOS x86_64)
         run: |
           set -euo pipefail
