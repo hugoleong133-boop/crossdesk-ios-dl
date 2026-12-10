@@ -135,7 +135,8 @@ function setup_targets()
                 "apps/desktop/src/platform/macos/screen_lock.cpp",
                 "apps/desktop/src/platform/macos/desktop_automation.mm")
             add_files("apps/desktop/src/platform/macos/drop_directory.mm", {mxxflags = "-fobjc-arc"})
-            add_frameworks("AppKit", "ApplicationServices", "Security", "CoreFoundation", {public = true})
+            add_files("apps/desktop/src/platform/macos/mac_touch_id.mm", {mxxflags = "-fobjc-arc"})
+            add_frameworks("AppKit", "ApplicationServices", "Security", "CoreFoundation", "LocalAuthentication", {public = true})
         elseif is_os("linux") then
             add_files("apps/desktop/src/platform/linux/system_info.cpp",
                 "apps/desktop/src/platform/linux/screen_lock.cpp",
