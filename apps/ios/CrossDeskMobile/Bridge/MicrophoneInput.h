@@ -9,6 +9,11 @@
 
 #import <AVFAudio/AVFAudio.h>
 #import <AudioToolbox/AudioToolbox.h>
+
+#if !defined(AVAudioSessionCategoryOptionAllowBluetoothHFP)
+#define AVAudioSessionCategoryOptionAllowBluetoothHFP \
+  AVAudioSessionCategoryOptionAllowBluetooth
+#endif
 #include "../../../../libs/controller/include/mobile_microphone.h"
 
 namespace crossdesk::ios {
