@@ -102,8 +102,8 @@ bool ScreenCapturerSck::RefreshIdleDisplays(const std::function<bool(size_t)>& a
 void ScreenCapturerSck::OnFrame() {}
 
 void ScreenCapturerSck::CleanUp() {}
-}  // namespace crossdesk
 
 int ScreenCapturerSck::SetSuperScreen(bool enable, int width, int height) {
   return screen_capturer_sck_impl_ ? screen_capturer_sck_impl_->SetSuperScreen(enable, width, height) : -1;
 }
+}  // namespace crossdesk
