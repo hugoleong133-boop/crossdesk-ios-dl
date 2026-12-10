@@ -1,11 +1,11 @@
-name: Build macOS Intel
+﻿name: Build macOS Intel
 
 on:
   workflow_dispatch:
 
 jobs:
   build-macos-x64:
-    runs-on: macos-13
+    runs-on: macos-15-intel
     env:
       CROSSDESK_VERSION_ARG: "1.7.9-1-20261209"
     steps:
@@ -48,3 +48,4 @@ jobs:
           name: macos-build-logs
           path: build/**
           if-no-files-found: ignore
+
