@@ -38,6 +38,7 @@ final class FileBrowserView extends LinearLayout {
             if ("@roots".equals(path)) close.close(); else load(parent);
         });
         header.addView(back);
+        header.addView(ui.action("磁盘", MobileUi.BLUE, () -> load("@roots")));
         title = ui.text("", 16, true);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         addView(header);
@@ -52,13 +53,16 @@ final class FileBrowserView extends LinearLayout {
         scroll.addView(list);
         addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        load("@roots");
+        load("D:\\Data");
     }
 
     private void load(String target) {
         status.setText("读取中…");
         browser.listPage(target, "", (entries, next, par, resolved, error) -> {
-            if (error != null) { status.setText("读取失败：" + error); return; }
+            if (error != null) {
+                if (!"@roots".equals(target)) { load("@roots"); return; }
+                status.setText("读取失败：" + error); return;
+            }
             path = (resolved == null || resolved.isEmpty()) ? target : resolved;
             parent = par;
             title.setText(RemoteFileBrowser.displayName(path));

@@ -189,7 +189,7 @@ final class VirtualMouseBar extends LinearLayout {
         collapsed = value;
         if (row != null) row.setVisibility(value ? GONE : VISIBLE);
         if (collapseButton != null) collapseButton.setText(value ? "🖱" : "−");
-        LayoutParams lp = (LayoutParams) getLayoutParams();
+        android.view.ViewGroup.LayoutParams lp = getLayoutParams();
         if (lp != null) {
             lp.width = ui.dp(value ? 52 : WIDTH_DP);
             lp.height = ui.dp(value ? 52 : HEIGHT_DP);
