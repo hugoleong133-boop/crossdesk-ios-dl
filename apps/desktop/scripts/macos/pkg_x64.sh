@@ -5,6 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 APP_NAME="crossdesk"
 APP_NAME_UPPER="CrossDesk"
+DISPLAY_NAME="玄控"
 EXECUTABLE_PATH="${PROJECT_ROOT}/build/macosx/x86_64/release/crossdesk"
 PLATFORM="macos"
 ARCH="x64"
@@ -59,15 +60,15 @@ normalize_app_version() {
 
 APP_VERSION="$(normalize_app_version "$1")"
 
-APP_BUNDLE="${APP_NAME_UPPER}.app"
+APP_BUNDLE="${DISPLAY_NAME}.app"
 CONTENTS_DIR="${APP_BUNDLE}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
 RESOURCES_DIR="${CONTENTS_DIR}/Resources"
-INSTALLER_TITLE="${APP_NAME_UPPER} ${APP_VERSION}"
+INSTALLER_TITLE="${DISPLAY_NAME} ${APP_VERSION}"
 
-PKG_NAME="${APP_NAME}-${PLATFORM}-${ARCH}-${APP_VERSION}.pkg"
-DMG_NAME="${APP_NAME}-${PLATFORM}-${ARCH}-${APP_VERSION}.dmg"
-VOL_NAME="Install ${APP_NAME_UPPER}"
+PKG_NAME="xuankong-${PLATFORM}-${ARCH}-${APP_VERSION}.pkg"
+DMG_NAME="xuankong-${PLATFORM}-${ARCH}-${APP_VERSION}.dmg"
+VOL_NAME="Install ${DISPLAY_NAME}"
 
 echo "delete old files"
 rm -rf "${APP_BUNDLE}" "${PKG_NAME}" "${DMG_NAME}" build_pkg_temp build_pkg_scripts CrossDesk_dmg_temp
@@ -94,9 +95,9 @@ cat > "${CONTENTS_DIR}/Info.plist" <<EOF
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>${APP_NAME_UPPER}</string>
+    <string>${DISPLAY_NAME}</string>
     <key>CFBundleDisplayName</key>
-    <string>${APP_NAME_UPPER}</string>
+    <string>${DISPLAY_NAME}</string>
     <key>CFBundleIdentifier</key>
     <string>${IDENTIFIER}</string>
     <key>CFBundleVersion</key>
