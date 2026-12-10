@@ -29,6 +29,7 @@ jobs:
       - name: Package app/pkg/dmg
         run: |
           set -euo pipefail
+          chmod +x apps/desktop/scripts/macos/*.sh
           bash apps/desktop/scripts/macos/pkg_x64.sh "$CROSSDESK_VERSION_ARG"
 
       - name: Upload macOS artifacts
