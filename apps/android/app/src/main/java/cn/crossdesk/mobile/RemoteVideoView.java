@@ -71,7 +71,7 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
     // 双指轻点抬起后要按落点补一次右键，位置在第二指按下时确定。
     private float rightClickX, rightClickY;
     private boolean dragging, mouseStrokeActive, multiFinger, relative, viewportPanActive;
-    private boolean singlePanActive;
+    private boolean singlePanActive, singlePanCandidate;
     private float singlePanLastX, singlePanLastY;
     private float lastX,lastY,gestureX,gestureY;
     private float pinchSpan;
@@ -831,35 +831,41 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
     private boolean touch(MotionEvent e) {
         if (isMouse(e)) return hardwareMouse(e);
         int action = e.getActionMasked();
-        // Zoomed picture: a single finger pans the enlarged view instead of
-        // clicking the remote pointer (matches the iOS one-finger drag).
+        // Zoomed picture: a single finger drag pans the enlarged view. Do not
+        // consume the initial DOWN, otherwise a second finger can never start
+        // a pinch (which made zoom-out impossible).
         if (!gameMode && !session.isViewOnly() && viewport.isZoomed() &&
                 e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
             if (action == MotionEvent.ACTION_DOWN && e.getPointerCount() == 1) {
-                singlePanActive = true;
+                singlePanCandidate = true;
                 singlePanLastX = e.getX();
                 singlePanLastY = e.getY();
-                lastTapTime = -1;
-                return true;
-            }
-            if (singlePanActive && action == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1) {
+            } else if (action == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1 && singlePanCandidate) {
                 float dx = e.getX() - singlePanLastX;
                 float dy = e.getY() - singlePanLastY;
-                singlePanLastX = e.getX();
-                singlePanLastY = e.getY();
-                viewport.panBy(dx, dy);
-                applyViewport();
-                return true;
-            }
-            if (singlePanActive && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)) {
+                if (!singlePanActive && Math.hypot(dx, dy) > dragSlop) {
+                    singlePanActive = true;
+                    if (dragging) { mouseInput.gestureLeft(false); dragging = false; }
+                    mouseStrokeActive = false;
+                }
+                if (singlePanActive) {
+                    singlePanLastX = e.getX();
+                    singlePanLastY = e.getY();
+                    viewport.panBy(dx, dy);
+                    applyViewport();
+                    return true;
+                }
+            } else if (action == MotionEvent.ACTION_POINTER_DOWN || e.getPointerCount() > 1) {
+                singlePanCandidate = false;
                 singlePanActive = false;
-                return true;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                if (singlePanActive) {
+                    singlePanCandidate = false;
+                    singlePanActive = false;
+                    return true;
+                }
+                singlePanCandidate = false;
             }
-        }
-        if (action == MotionEvent.ACTION_CANCEL ||
-                e.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER ||
-                (action == MotionEvent.ACTION_DOWN && !viewport.contains(e.getX(), e.getY()))) {
-            lastTapTime = -1;
         }
         if (action == MotionEvent.ACTION_DOWN) setHardwarePointerDevice(NO_MOUSE);
         if (!gameMode && e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER && handleNativeTouch(e)) {

@@ -25,6 +25,7 @@ final class VirtualMouseBar extends LinearLayout {
     private final MobileUi ui;
     private final TextView[] keys = new TextView[3];
     private LinearLayout row;
+    private TextView collapseButton;
     private boolean collapsed;
     private int generation;
 
@@ -41,6 +42,14 @@ final class VirtualMouseBar extends LinearLayout {
         View grip = new View(ui.context);
         grip.setBackground(ui.background(MobileUi.SECONDARY, 2));
         dragHandle.addView(grip, new FrameLayout.LayoutParams(ui.dp(28), ui.dp(3), Gravity.CENTER));
+        collapseButton = new TextView(ui.context);
+        collapseButton.setText("−");
+        collapseButton.setTextSize(16);
+        collapseButton.setGravity(Gravity.CENTER);
+        collapseButton.setContentDescription(L10n.tr("收起鼠标面板"));
+        collapseButton.setOnClickListener(v -> setCollapsed(!collapsed));
+        dragHandle.addView(collapseButton,
+                new FrameLayout.LayoutParams(ui.dp(30), ui.dp(20), Gravity.END | Gravity.CENTER_VERTICAL));
         addView(dragHandle, new LayoutParams(LayoutParams.MATCH_PARENT, ui.dp(20)));
         LinearLayout row = ui.row();
         row.setPadding(ui.dp(4), 0, ui.dp(4), 0);
@@ -177,6 +186,7 @@ final class VirtualMouseBar extends LinearLayout {
         if (collapsed == value) return;
         collapsed = value;
         if (row != null) row.setVisibility(value ? GONE : VISIBLE);
+        if (collapseButton != null) collapseButton.setText(value ? "+" : "−");
         setContentDescription(L10n.tr(value ? "展开虚拟鼠标" : "收起为小图标"));
     }
 }
