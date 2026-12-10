@@ -56,6 +56,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private SharedPreferences preferences;
     private RecentConnections history;
     private boolean superScreenActive;
+    private RemoteFileBrowser fileBrowser;
     private final RecentConnectionPresence recentPresence=new RecentConnectionPresence();
     private LinearLayout recentGrid;
     private TextView recentCount, recentFilterButton;
@@ -116,7 +117,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private JSONArray displays=new JSONArray();
     private boolean muted,ready,rememberPassword;
     private boolean remoteServiceAvailable;
-    private static final int PICK_FILE=41,SAVE_FILE=42;
+    private static final int PICK_FILE=41,SAVE_FILE=42,PICK_MEDIA=43;
     private NativeSession documentSession;
     private java.io.File receivedFile,documentToSave;
     private final Runnable documentTimeout=()->{if(documentSession!=null&&!foreground)end(L10n.tr("文件选择已超时，会话已结束"));};
@@ -591,6 +592,7 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
             if(signaling==null){pendingPassword="";toast(L10n.tr("请先完成联网授权"));return;}
         }
         session=new NativeSession(this,host,port,id,secret,this);
+        fileBrowser=new RemoteFileBrowser(session);
         session.expectedKey=expectedHostKey;session.savedCredential=saved;
         showProgress();
         session.start();
@@ -623,6 +625,14 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
             public void disconnect(){confirmDisconnect();}public void display(){selectDisplay();}public void clipboard(){MainActivity.this.clipboard();}
             public void sendFile(){chooseFile();}public void saveFile(){saveReceivedFile();}public void secureAttention(){MainActivity.this.secureAttention();}
             public void lockWorkstation(){if(session!=null)session.lockWorkstation();}
+            public void sendPhoto(){choosePhoto();}
+            public void browseFiles(){
+                if(session==null)return;
+                if(fileBrowser==null)fileBrowser=new RemoteFileBrowser(session);
+                android.app.Dialog dialog=new android.app.Dialog(MainActivity.this);
+                FileBrowserView view=new FileBrowserView(MainActivity.this,ui,fileBrowser,dialog::dismiss);
+                dialog.setContentView(view);dialog.show();
+            }
             public void virtualDisplay(){if(session!=null){superScreenActive=!superScreenActive;session.virtualDisplay(superScreenActive,0,0);}}
             public boolean layoutTextEnabled(){return useLayoutText() && !physicalKeyboard.hasShortcutModifier();}
             public void releasePhysicalKeys(){ releaseKeys(); }
@@ -840,9 +850,6 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         previewSwitch.setOnCheckedChangeListener((button,checked)->{if(updatingPreviewSwitch)return;if(checked){renderPreviews();confirmPreviewSaving();}else previews.setEnabled(false);});
         ui.divider(privacy);clearPreviewsButton=ui.action(L10n.tr("清除预览图"),RED,this::confirmClearPreviews);clearPreviewsButton.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);clearPreviewsButton.setTypeface(Typeface.DEFAULT);clearPreviewsButton.setPadding(dp(16),0,dp(16),0);privacy.addView(clearPreviewsButton,ui.size(-1,48));
         previewCleanupError=text("",12,false);previewCleanupError.setTextColor(RED);previewCleanupError.setPadding(dp(16),dp(8),dp(16),dp(12));privacy.addView(previewCleanupError);renderPreviews();
-        ui.gap(content,28);LinearLayout about=section(content,"",MobileUi.SETTINGS_CARD_RADIUS);LinearLayout aboutLink=link(about,L10n.tr("关于"),L10n.tr("新版本"),this::about);aboutUpdateRow=aboutLink;
-        aboutUpdateLabel=(TextView)aboutLink.getChildAt(1);aboutUpdateLabel.setPadding(0,0,dp(8),0);
-        aboutUpdateDot=updateDot();LinearLayout.LayoutParams dotPosition=new LinearLayout.LayoutParams(dp(8),dp(8));dotPosition.setMarginEnd(dp(8));aboutLink.addView(aboutUpdateDot,2,dotPosition);renderAppUpdates();
     }
     private EditText serverField(LinearLayout parent, String title, String hint, int inputType) {
         TextView label = text(title, 14, false);
@@ -1113,6 +1120,13 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         if(!ready||session==null)return;
         openDocument(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),PICK_FILE);
     }
+    private void choosePhoto(){
+        if(!ready||session==null)return;
+        Intent intent=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","video/*"});
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        openDocument(intent,PICK_MEDIA);
+    }
     private void saveReceivedFile(){
         if(!ready||session==null||receivedFile==null)return;
         documentToSave=receivedFile;
@@ -1127,6 +1141,16 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==PICK_MEDIA){
+            NativeSession source=documentSession;
+            documentSession=null;documentToSave=null;mainHandler.removeCallbacks(documentTimeout);
+            pictureInPicture.choosingDocument(false);updatePictureInPicture();
+            if(source==null||source!=session||!ready||result!=RESULT_OK||data==null)return;
+            android.content.ClipData clip=data.getClipData();
+            if(clip!=null){for(int i=0;i<clip.getItemCount();i++)source.sendFile(clip.getItemAt(i).getUri());}
+            else if(data.getData()!=null)source.sendFile(data.getData());
+            return;
+        }
         if(request!=PICK_FILE&&request!=SAVE_FILE)return;
         NativeSession source=documentSession;java.io.File saved=documentToSave;
         documentSession=null;documentToSave=null;mainHandler.removeCallbacks(documentTimeout);
@@ -1134,8 +1158,7 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         if(source==null||source!=session||!ready||result!=RESULT_OK||data==null||data.getData()==null)return;
         if(request==PICK_FILE)source.sendFile(data.getData());else if(saved!=null)source.saveFile(saved,data.getData());
     }
-    @Override public void fileTransfer(String name,double progress,boolean sending,java.io.File received){
-        if(!ready)return;
+    @Override public void fileTransfer(String name,double progress,boolean sending,java.io.File received){        if(!ready)return;
         if(received!=null)receivedFile=received;
         String fileStatus=progress<0?L10n.format("{0} 传输失败",name):(sending?L10n.tr("发送 "):L10n.tr("接收 "))+name+(progress>=1?L10n.tr(" · 已完成"):" · "+(int)(progress*100)+"%");
         if(controls!=null)controls.fileStatus(fileStatus,receivedFile!=null);

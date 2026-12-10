@@ -24,7 +24,7 @@ final class SessionControls extends FrameLayout {
         void retryVideoSettings();
         default void displayResolution(RemoteDisplayResolutions.Mode mode) { }
         void sendFile(); void saveFile(); void secureAttention();
-        void lockWorkstation(); void virtualDisplay();
+        void lockWorkstation(); void virtualDisplay(); void sendPhoto(); void browseFiles();
         default void releasePhysicalKeys() { }
         default void toggleMicrophone() { }
         default void togglePrivacy() { }
@@ -338,6 +338,8 @@ final class SessionControls extends FrameLayout {
         ui.gap(body,7);
         body.addView(ui.action(L10n.tr("锁定"),BLUE,actions::lockWorkstation));
         body.addView(ui.action(L10n.tr("合并屏"),BLUE,actions::virtualDisplay));
+        body.addView(ui.action(L10n.tr("发送照片&视频"),BLUE,actions::sendPhoto));
+        body.addView(ui.action(L10n.tr("从电脑下载"),BLUE,actions::browseFiles));
         }else if(page.equals("network")){
             networkPage(body);
         }else{

@@ -33,6 +33,7 @@ final class NativeSession implements AutoCloseable {
         void clipboard(String text);
         void statistics(RemoteNetworkStatistics.Snapshot value);
         default void fileTransfer(String name,double progress,boolean sending,File received) { }
+        default void fileBrowserMessage(byte[] data) { }
         default void controlFeedback(String message) { }
         default void microphoneChanged() { }
         default void privacyChanged() { }
@@ -276,6 +277,7 @@ final class NativeSession implements AutoCloseable {
     @SuppressWarnings("unused") private void onNativeEvent(int type, byte[] bytes) {
         execute(() -> {
             String value = new String(bytes, StandardCharsets.UTF_8);
+            if (type == 11) { ui(() -> listener.fileBrowserMessage(bytes)); return; }
             try {
                 if (type == 3) {
                     if (value.contains("@")) {
@@ -569,6 +571,9 @@ final class NativeSession implements AutoCloseable {
             ui(() -> listener.controlFeedback(sent ? L10n.tr("已发送锁定") : L10n.tr("指令发送失败，请重试")));
         });
     }
+    void fileBrowserRequest(byte[] data) {
+        execute(() -> { if (connected && !viewOnly && data != null) nFileMessage(handle, data); });
+    }
     void virtualDisplay(boolean enable, int width, int height) {
         if (viewOnly) return;
         execute(() -> {
@@ -633,6 +638,7 @@ final class NativeSession implements AutoCloseable {
     private static native boolean nPresenceRequest(long handle,byte[] data);
     private static native boolean nClipboard(long handle, byte[] data);
     private static native boolean nSecureAttention(long handle);
+    private static native boolean nFileMessage(long handle,byte[] data);
     private static native boolean nLockWorkstation(long handle);
     private static native boolean nVirtualDisplay(long handle,boolean enable,int width,int height);
     private static native boolean nPrivacy(long handle,int flag,boolean blockLocalInput);
