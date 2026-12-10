@@ -5,6 +5,8 @@
 #include "platform/windows/unlock/windows_unlock.h"
 #elif defined(__linux__) && !defined(__OHOS__)
 #include "platform/linux/linux_unlock.h"
+#elif defined(__APPLE__)
+#include "platform/macos/mac_touch_id.h"
 #endif
 
 namespace crossdesk {
@@ -226,6 +228,12 @@ void GuiRuntime::HandleSessionUnlockMessage(const std::string& id, PeerEventHand
 
 void GuiRuntime::SubmitSessionUnlock(const std::shared_ptr<RemoteSession>& session,
                                      std::shared_ptr<unlock::Secret> password, bool remember) {
+#if defined(__APPLE__)
+  if (!AuthenticateTouchId("指纹解锁电脑")) {
+    session->unlock_.notice = "Touch ID 未通过，已取消解锁";
+    return;
+  }
+#endif
   auto& state = session->unlock_;
   std::string message;
   {
