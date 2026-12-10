@@ -1,0 +1,50 @@
+name: Build macOS Intel
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-macos-x64:
+    runs-on: macos-13
+    env:
+      CROSSDESK_VERSION_ARG: "1.7.9-1-20261209"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+
+      - name: Configure and build (macOS x86_64)
+        run: |
+          set -euo pipefail
+          ver="$CROSSDESK_VERSION_ARG"
+          xmake repo -u
+          xmake f -v -p macosx -a x86_64 -m release --CROSSDESK_VERSION="$ver" --CROSSDESK_PORTABLE=false -y
+          xmake b -vy crossdesk crossdesk_updater
+
+      - name: Package app/pkg/dmg
+        run: |
+          set -euo pipefail
+          bash apps/desktop/scripts/macos/pkg_x64.sh "$CROSSDESK_VERSION_ARG"
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: crossdesk-macos-x64
+          path: |
+            *.pkg
+            *.dmg
+            CrossDesk.app
+          if-no-files-found: error
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-build-logs
+          path: build/**
+          if-no-files-found: ignore
