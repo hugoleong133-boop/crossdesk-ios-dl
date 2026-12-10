@@ -2548,6 +2548,7 @@ export component MainWindow inherits Window {
                 }
             }
             menu-messages := Rectangle {
+                visible: false;
                 height: 30px;
                 background: messages-touch.pressed ? WorkbenchStyle.pressed-surface
                           : messages-touch.has-hover ? WorkbenchStyle.hover-surface : transparent;
@@ -2590,6 +2591,7 @@ export component MainWindow inherits Window {
                 }
             }
             Rectangle {
+                visible: false;
                 height: 7px;
                 SurfaceSeparator {
                     x: 8px; y: 3px; width: parent.width - 16px; height: 1px;
@@ -2597,6 +2599,7 @@ export component MainWindow inherits Window {
                 }
             }
             menu-about := Rectangle {
+                visible: false;
                 height: 30px;
                 background: about-touch.pressed ? WorkbenchStyle.pressed-surface
                           : about-touch.has-hover ? WorkbenchStyle.hover-surface
@@ -2621,6 +2624,7 @@ export component MainWindow inherits Window {
                 }
             }
             Rectangle {
+                visible: false;
                 height: 7px;
                 SurfaceSeparator {
                     x: 8px; y: 3px; width: parent.width - 16px; height: 1px;
@@ -2628,6 +2632,7 @@ export component MainWindow inherits Window {
                 }
             }
             Rectangle {
+                visible: false;
                 height: 30px;
                 background: feedback-touch.pressed ? WorkbenchStyle.pressed-surface
                           : feedback-touch.has-hover ? WorkbenchStyle.hover-surface : transparent;

@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+import PhotosUI
 
 private enum RemoteKeyboardPalette {
     static let background = adaptive(light: .systemGray4,
@@ -76,6 +77,8 @@ struct RemoteSessionView: View {
     @State private var videoBottom: CGFloat?
     @State private var privacyControlFrames: [CGRect] = []
     @State private var showingFileImporter = false
+    @State private var showingPhotoPicker = false
+    @State private var photoPickerItems: [PhotosPickerItem] = []
     @State private var showingFileBrowser = false
     @State private var showingUnlockSettings = false
     @State private var disconnectConfirmationVisible = false
@@ -371,6 +374,15 @@ struct RemoteSessionView: View {
                 session.fileImportFailed()
             }
         }
+        .photosPicker(isPresented: $showingPhotoPicker,
+                      selection: $photoPickerItems,
+                      maxSelectionCount: 20,
+                      matching: .any(of: [.images, .videos]))
+        .onChange(of: photoPickerItems) { items in
+            guard !items.isEmpty else { return }
+            sendPickedPhotos(items)
+            photoPickerItems = []
+        }
         .sheet(isPresented: $showingFileBrowser) {
             RemoteFileBrowserView(browser: session.fileBrowser)
         }
@@ -524,6 +536,21 @@ struct RemoteSessionView: View {
         }
     }
 
+    /// Load photo/video picker results and hand them to the existing file sender.
+    private func sendPickedPhotos(_ items: [PhotosPickerItem]) {
+        Task {
+            for item in items {
+                guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
+                let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
+                let url = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+                    .appendingPathExtension(ext)
+                do { try data.write(to: url) } catch { continue }
+                await MainActor.run { session.sendFile(url) }
+            }
+        }
+    }
+
     private func floatingStatusControls(mouseLayout: VirtualMouseLayout?) -> some View {
         // Keep the orb and expanded menu inside the safe area so their initial
         // positions and drag bounds clear the Dynamic Island in either orientation.
@@ -616,6 +643,11 @@ struct RemoteSessionView: View {
                                 statusMenuVisible = false
                                 keyboardInputVisible = false
                                 showingFileImporter = true
+                            },
+                            choosePhoto: {
+                                statusMenuVisible = false
+                                keyboardInputVisible = false
+                                showingPhotoPicker = true
                             },
                             chooseDownload: {
                                 statusMenuVisible = false
@@ -1582,6 +1614,7 @@ private struct FloatingSessionMenu: View {
     @State private var showMultiDisplay = false
     let showKeyboard: () -> Void
     let chooseFile: () -> Void
+    let choosePhoto: () -> Void
     let chooseDownload: () -> Void
     let chooseUnlockSettings: () -> Void
     let close: () -> Void
@@ -1602,6 +1635,7 @@ private struct FloatingSessionMenu: View {
          releaseMouse: @escaping () -> Void,
          showKeyboard: @escaping () -> Void,
          chooseFile: @escaping () -> Void,
+         choosePhoto: @escaping () -> Void,
          chooseDownload: @escaping () -> Void,
          chooseUnlockSettings: @escaping () -> Void,
          close: @escaping () -> Void,
@@ -1616,6 +1650,7 @@ private struct FloatingSessionMenu: View {
         self.releaseMouse = releaseMouse
         self.showKeyboard = showKeyboard
         self.chooseFile = chooseFile
+        self.choosePhoto = choosePhoto
         self.chooseDownload = chooseDownload
         self.chooseUnlockSettings = chooseUnlockSettings
         self.close = close
@@ -1825,6 +1860,8 @@ private struct FloatingSessionMenu: View {
                             symbol: "mic", selected: session.microphoneSharing, action: session.toggleMicrophone)
                     }
                     if !session.viewOnly {
+                        FloatingControlButton(title: NSLocalizedString("发送照片&视频", comment: ""),
+                                              symbol: "photo.on.rectangle.angled", action: choosePhoto)
                         FloatingControlButton(title: NSLocalizedString("发送文件", comment: ""),
                                               symbol: "folder.badge.plus", action: chooseFile)
                     }
