@@ -14,9 +14,11 @@ jobs:
           submodules: recursive
 
       - name: Install xmake
-        uses: xmake-io/github-action-setup-xmake@v1
-        with:
-          xmake-version: latest
+        run: |
+          if ! command -v xmake >/dev/null 2>&1; then
+            brew install xmake
+          fi
+          xmake --version
 
       - name: Configure and build (macOS x86_64)
         run: |
