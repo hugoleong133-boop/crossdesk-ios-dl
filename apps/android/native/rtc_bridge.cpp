@@ -268,7 +268,9 @@ void Data(const char* data, size_t size, const char* sender, size_t sender_size,
   if (!ctx->controller || !data || !stream || size > kMaxClipboardBytes) return;
   const std::string name(stream, stream_size);
   if (name == kFileStream) {
-    if (std::string_view(data, size).find("\"file_browser\"") != std::string_view::npos) {
+    const std::string_view file_view(data, size);
+    if (!file_view.empty() && file_view.front() == '{' &&
+        file_view.find("\"op\"") != std::string_view::npos) {
       ctx->owner->Event(11, data, size);
       return;
     }
@@ -293,7 +295,8 @@ void Data(const char* data, size_t size, const char* sender, size_t sender_size,
   }
   if (name == kControlStream) {
     const std::string_view control_view(data, size);
-    if (control_view.find("\"file_browser\"") != std::string_view::npos) {
+    if (!control_view.empty() && control_view.front() == '{' &&
+        control_view.find("\"op\"") != std::string_view::npos) {
       ctx->owner->Event(11, data, size);
       return;
     }
