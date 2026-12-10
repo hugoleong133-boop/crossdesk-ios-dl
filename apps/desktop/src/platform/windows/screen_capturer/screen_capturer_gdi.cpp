@@ -1,4 +1,4 @@
-﻿#include "screen_capturer_gdi.h"
+#include "screen_capturer_gdi.h"
 
 #include <d3d10_1.h>
 #include <dxgi1_2.h>
@@ -286,7 +286,7 @@ void ScreenCapturerGdi::CaptureLoop() {
     if (last_sample >= next_display_check) {
       next_display_check = last_sample + std::chrono::milliseconds(500);
       if (RefreshDisplayBounds(displays)) {
-        if (screen_dc) ReleaseDC(nullptr, screen_dc);
+        if (screen_dc) DeleteDC(screen_dc);
         screen_dc = nullptr;
         surface.Reset();
         gpu.reset();
@@ -294,12 +294,12 @@ void ScreenCapturerGdi::CaptureLoop() {
         callback_(nullptr, kDisplayTopologyChanged, 0, 0, "", nullptr);
       }
     }
-    if (!screen_dc) screen_dc = GetDC(nullptr);
+    if (!screen_dc) screen_dc = CreateDCW(L"DISPLAY", nullptr, nullptr, nullptr);
     if (!screen_dc) {
-      // The screen DC can be unavailable during a desktop switch; retry so
+      // The display DC can be unavailable during a desktop switch; retry so
       // capture resumes once the desktop is reachable again.
       if (!dc_error_logged) {
-        LOG_WARN("GDI: GetDC(nullptr) failed, error={}; retrying",
+        LOG_WARN("GDI: CreateDC(DISPLAY) failed, error={}; retrying",
                  GetLastError());
         dc_error_logged = true;
       }
@@ -321,13 +321,16 @@ void ScreenCapturerGdi::CaptureLoop() {
     }
 
     // BitBlt reads from the entire virtual desktop. A stale rectangle could
-    // include an adjacent monitor between topology checks.
-    MONITORINFO monitor{sizeof(monitor)};
-    const RECT bounds{di.left, di.top, di.right, di.bottom};
-    if (!GetMonitorInfoW(static_cast<HMONITOR>(di.handle), &monitor) ||
-        !EqualRect(&monitor.rcMonitor, &bounds)) {
-      next_display_check = {};
-      continue;
+    // include an adjacent monitor between topology checks. Synthetic merged
+    // displays have no HMONITOR, so they skip monitor validation.
+    if (di.handle) {
+      MONITORINFO monitor{sizeof(monitor)};
+      const RECT bounds{di.left, di.top, di.right, di.bottom};
+      if (!GetMonitorInfoW(static_cast<HMONITOR>(di.handle), &monitor) ||
+          !EqualRect(&monitor.rcMonitor, &bounds)) {
+        next_display_check = {};
+        continue;
+      }
     }
 
     if (gpu_monitor != idx) {
