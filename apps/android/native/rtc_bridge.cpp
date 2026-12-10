@@ -267,7 +267,13 @@ void Data(const char* data, size_t size, const char* sender, size_t sender_size,
   auto* ctx = static_cast<CallbackContext*>(user);
   if (!ctx->controller || !data || !stream || size > kMaxClipboardBytes) return;
   const std::string name(stream, stream_size);
-  if (name == kFileStream) { ctx->owner->files.Receive(data, size); return; }
+  if (name == kFileStream) {
+    if (std::string_view(data, size).find("\"file_browser\"") != std::string_view::npos) {
+      ctx->owner->Event(11, data, size);
+      return;
+    }
+    ctx->owner->files.Receive(data, size); return;
+  }
   if (name == kFileFeedbackStream) { ctx->owner->files.Ack(data, size); return; }
   if (name == kMouseStream || name == kCursorImageStream) {
     if (size > kMaxCursorImageBase64 + 1024) return;

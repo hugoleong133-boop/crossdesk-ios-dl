@@ -303,14 +303,14 @@ final class SessionControls extends FrameLayout {
         if(page.equals("controls")){
             String[] labels={L10n.tr("键盘"),mouseVisible?L10n.tr("收起鼠标"):L10n.tr("虚拟鼠标"),relative?L10n.tr("相对鼠标"):L10n.tr("绝对鼠标"),L10n.tr("显示器"),L10n.tr("画面设置"),muted?L10n.tr("静音"):L10n.tr("声音"),L10n.tr("发送文件"),L10n.tr("网络状态"),L10n.tr("剪贴板"),L10n.tr("隐私屏"),L10n.tr(gameActive?"退出游戏模式":"游戏模式"),L10n.tr("原生触控"),L10n.tr("仅观看"),L10n.tr("自动旋转屏幕"),L10n.tr("编辑游戏按键"),
                     L10n.tr(gameSession != null && gameSession.microphoneSharing ? "停止共享麦克风" :
-                            gameSession != null && gameSession.microphonePending() ? "连接中…" : "共享麦克风")};
-            String[] icons={"keyboard","mouse","mouse","display","sliders","audio","folder","chart","clipboard","eye","gamepad","mouse","monitor_eye","rotate","settings","microphone"};
+                            gameSession != null && gameSession.microphonePending() ? "连接中…" : "共享麦克风"), L10n.tr("锁定"), L10n.tr("合并屏"), L10n.tr("发送照片&视频"), L10n.tr("从电脑下载"), L10n.tr("指纹解锁"), L10n.tr("设置解锁密码")};
+            String[] icons={"keyboard","mouse","mouse","display","sliders","audio","folder","chart","clipboard","eye","gamepad","mouse","monitor_eye","rotate","settings","microphone","lock","display","folder","folder","lock","settings"};
             Runnable[] clicks={()->{closeMenu();toggleKeyboard();},this::toggleMouse,actions::mouse,actions::display,()->openMenu("video"),actions::mute,actions::sendFile,()->openMenu("network"),actions::clipboard,actions::togglePrivacy,this::toggleGame,this::toggleNativeTouch,this::toggleViewOnly,
                     () -> { actions.setAutoRotate(!actions.autoRotate()); openMenu("controls"); },
-                    () -> { closeMenu(); gamePad.setEditing(true); }, actions::toggleMicrophone};
+                    () -> { closeMenu(); gamePad.setEditing(true); }, actions::toggleMicrophone,actions::lockWorkstation,actions::virtualDisplay,actions::sendPhoto,actions::browseFiles,actions::fingerprintUnlock,actions::setUnlockPassword};
             menuColumns=controlColumns();
             java.util.List<Integer> visibleControls=new java.util.ArrayList<>();
-            int[] controlOrder = {12, 10, EDIT_GAME_CONTROLS, 0, 1, 2, 3, 4, 5, 15, 6, 7, 8, 9, 11, 13};
+            int[] controlOrder = {12, 10, EDIT_GAME_CONTROLS, 0, 1, 2, 3, 4, 5, 15, 6, 7, 8, 9, 11, 13,16,17,18,19,20,21};
             for (int index : controlOrder) {
                 if (index == EDIT_GAME_CONTROLS && !gameActive) continue;
                 if (index == 12 && gameSession == null) continue;
@@ -337,12 +337,6 @@ final class SessionControls extends FrameLayout {
             ui.gap(body,7);transferLabel=ui.text(transferStatus,11,false);transferLabel.setTextColor(SECONDARY);transferLabel.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);body.addView(transferLabel);
             saveFileButton=ui.action(L10n.tr("保存收到的文件"),BLUE,actions::saveFile);body.addView(saveFileButton);renderFileStatus();
         ui.gap(body,7);
-        body.addView(ui.action(L10n.tr("锁定"),BLUE,actions::lockWorkstation));
-        body.addView(ui.action(L10n.tr("合并屏"),BLUE,actions::virtualDisplay));
-        body.addView(ui.action(L10n.tr("发送照片&视频"),BLUE,actions::sendPhoto));
-        body.addView(ui.action(L10n.tr("从电脑下载"),BLUE,actions::browseFiles));
-        body.addView(ui.action(L10n.tr("指纹解锁"),BLUE,actions::fingerprintUnlock));
-        body.addView(ui.action(L10n.tr("设置解锁密码"),BLUE,actions::setUnlockPassword));
         }else if(page.equals("network")){
             networkPage(body);
         }else{
