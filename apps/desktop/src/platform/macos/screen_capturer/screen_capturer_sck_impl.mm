@@ -576,7 +576,10 @@ void ScreenCapturerSckImpl::CaptureMergedFrame() {
   CGImageRef image = CGWindowListCreateImage(
       CGRectInfinite, kCGWindowListOptionOnScreenOnly, kCGNullWindowID,
       kCGWindowImageDefault);
-  if (!image) return;
+  if (!image) {
+    LOG_WARN("macOS merged capture: CGWindowListCreateImage returned null");
+    return;
+  }
   const size_t width = CGImageGetWidth(image);
   const size_t height = CGImageGetHeight(image);
   if (width < 2 || height < 2 || (width & 1U) || (height & 1U)) {
@@ -616,7 +619,11 @@ void ScreenCapturerSckImpl::CaptureMergedFrame() {
     CGContextRelease(ctx);
   }
   CGImageRelease(image);
-  if (!converted) { CVPixelBufferRelease(buffer); return; }
+  if (!converted) {
+    LOG_WARN("macOS merged capture: vImage NV12 conversion failed ({}x{})", width, height);
+    CVPixelBufferRelease(buffer);
+    return;
+  }
   ScreenCapturer::cb_desktop_data callback;
   {
     std::lock_guard<std::mutex> lock(lock_);
