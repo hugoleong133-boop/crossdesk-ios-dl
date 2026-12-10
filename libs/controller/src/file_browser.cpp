@@ -440,14 +440,14 @@ FileBrowser::Json FileBrowser::Directory(const std::string& value, const std::fu
     }
     auto path = ExistingDirectory(value.empty() ? Utf8(Home()) : value);
     std::error_code ec;
-    fs::directory_iterator it(path, ec), end;
+    fs::directory_iterator it(path, fs::directory_options::skip_permission_denied, ec), end;
     if (ec) return Failure("directory_unavailable");
     // Reuse one clock offset for every entry so equal timestamps stay equal.
     const auto file_now = fs::file_time_type::clock::now();
     const auto system_now = std::chrono::system_clock::now();
     for (; it != end; it.increment(ec)) {
       if (cancelled && cancelled()) return Failure("cancelled");
-      if (ec) return Failure("directory_unavailable");
+      if (ec) { ec.clear(); continue; }
       const auto name = Utf8(it->path().filename());
       if (name.rfind(".crossdesk-", 0) == 0) continue;
       std::error_code error;
@@ -478,7 +478,7 @@ FileBrowser::Json FileBrowser::Directory(const std::string& value, const std::fu
           {"modified_ms", modified_ms}, {"link", link}};
       entries.push_back(std::move(entry));
     }
-    if (ec) return Failure("directory_unavailable");
+    if (ec) ec.clear();
     std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
       if (a["directory"] != b["directory"]) return a["directory"] == true;
       auto first = a["name"].template get<std::string>(), second = b["name"].template get<std::string>();
