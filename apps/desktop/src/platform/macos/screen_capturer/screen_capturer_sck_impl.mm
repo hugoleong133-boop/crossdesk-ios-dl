@@ -170,6 +170,7 @@ class API_AVAILABLE(macos(14.0)) ScreenCapturerSckImpl : public ScreenCapturer {
   int Start(bool show_cursor) override;
 
   int SwitchTo(int monitor_index) override;
+  int SetSuperScreen(bool enable, int width, int height) override;
 
   int Destroy() override;
 
@@ -181,6 +182,15 @@ class API_AVAILABLE(macos(14.0)) ScreenCapturerSckImpl : public ScreenCapturer {
 
   std::vector<DisplayInfo> GetDisplayInfoList() override {
     std::lock_guard<std::mutex> lock(lock_);
+    if (merged_screen_ && !display_info_list_.empty()) {
+      int left = display_info_list_[0].left, top = display_info_list_[0].top;
+      int right = display_info_list_[0].right, bottom = display_info_list_[0].bottom;
+      for (const auto& d : display_info_list_) {
+        left = std::min(left, d.left); top = std::min(top, d.top);
+        right = std::max(right, d.right); bottom = std::max(bottom, d.bottom);
+      }
+      return {DisplayInfo(nullptr, "合并屏", true, left, top, right, bottom)};
+    }
     auto displays = display_info_list_;
     if (capture_requested_ && !stream_running_ && !displays.empty()) {
       // Preserve the negotiated slot, but suspend input until SCK has a target.
@@ -193,6 +203,8 @@ class API_AVAILABLE(macos(14.0)) ScreenCapturerSckImpl : public ScreenCapturer {
   bool RefreshIdleDisplays(const std::function<bool(size_t)>& accept) override;
 
  private:
+  bool merged_screen_ = false;
+  int merged_width_ = 0, merged_height_ = 0;
   std::vector<DisplayInfo> display_info_list_;
   std::map<int, CGDirectDisplayID> display_id_map_;
   int fps_ = 60;
@@ -523,6 +535,15 @@ bool ScreenCapturerSckImpl::RefreshIdleDisplays(const std::function<bool(size_t)
   return true;
 }
 
+int ScreenCapturerSckImpl::SetSuperScreen(bool enable, int width, int height) {
+  std::lock_guard<std::mutex> lock(lock_);
+  merged_screen_ = enable;
+  merged_width_ = width;
+  merged_height_ = height;
+  LOG_INFO("macOS capturer: merged screen {} ({}x{})", enable ? "on" : "off", width, height);
+  return 0;
+}
+
 int ScreenCapturerSckImpl::Start(bool show_cursor) {
   SckHelper* helper;
   uint64_t session;
@@ -550,6 +571,15 @@ int ScreenCapturerSckImpl::Start(bool show_cursor) {
 }
 
 int ScreenCapturerSckImpl::SwitchTo(int monitor_index) {
+  {
+    std::lock_guard<std::mutex> lock(lock_);
+    if (merged_screen_) {
+      if (monitor_index != 0) return -1;
+      current_monitor_index_ = 0;
+      current_stream_id_ = MakeDisplayStreamId(0);
+      return 0;
+    }
+  }
   bool should_reconfigure = false;
   {
     std::lock_guard<std::mutex> lock(lock_);
