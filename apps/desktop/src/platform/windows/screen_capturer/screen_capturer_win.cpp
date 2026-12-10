@@ -1145,8 +1145,9 @@ int ScreenCapturerWin::SetMergedScreen(bool enable) {
   }
   int target = 0;
   if (enable) {
-    const auto displays = GetDisplayInfoList();
-    target = static_cast<int>(displays.size()) - 1;  // merged entry (single/last)
+    // GDI merged mode exposes exactly one synthetic display (index 0); using
+    // the pre-switch list size here would target a stale physical display.
+    target = 0;
   }
   if (SwitchTo(target) != 0) {
     LOG_WARN("Windows capturer: merged screen switch failed target={}", target);
@@ -1651,6 +1652,11 @@ void ScreenCapturerWin::CheckCaptureProgress(ULONGLONG now) {
     if (!last_progress || now < last_progress || now - last_progress < kCaptureStallTimeoutMs) return;
     if (last_capture_retry_tick_ && now - last_capture_retry_tick_ < kCaptureStallTimeoutMs) return;
   }
+  // Never abandon the GDI backend while merged-screen capture is active: its
+  // first full-desktop BitBlt can legitimately take longer than the stall
+  // timeout, and falling back to DXGI would silently restore the 3-display
+  // layout the controller just left.
+  if (merged_screen_.load(std::memory_order_relaxed)) return;
   if (dxgi && !fallback_requested && !backend_reset_pending_.load(std::memory_order_relaxed) &&
       (!last_capture_retry_tick_ || last_progress > last_capture_retry_tick_)) {
     LOG_WARN("Windows capturer: DXGI has no frame; refreshing the selected output");
