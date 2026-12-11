@@ -8,7 +8,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 90
     env:
-      CROSSDESK_VERSION_ARG: "1.7.9-1-20261209"
+      CROSSDESK_VERSION_ARG: "1.7.10-20261211"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,4 +73,5 @@ jobs:
           name: macos-build-logs
           path: build/**
           if-no-files-found: ignore
+
 

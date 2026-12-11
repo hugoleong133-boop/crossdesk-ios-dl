@@ -17,7 +17,7 @@ jobs:
     env:
       XMAKE_MIN_VERSION: "3.1.1"
       XMAKE_GLOBALDIR: D:\xmake_global
-      CROSSDESK_VERSION_ARG: "1.7.9-1-20261209"
+      CROSSDESK_VERSION_ARG: "1.7.10-20261211"
     steps:
       - name: Checkout (submodules)
         uses: actions/checkout@v4
@@ -76,5 +76,6 @@ jobs:
           name: win-installer-logs
           path: build/**
           if-no-files-found: ignore
+
 
 

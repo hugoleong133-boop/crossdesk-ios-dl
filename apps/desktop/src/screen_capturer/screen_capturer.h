@@ -63,9 +63,10 @@ class ScreenCapturer {
   // admit its stream count for the next connection.
   virtual bool RefreshIdleDisplays(const std::function<bool(size_t)>&) { return false; }
   virtual void SetCaptureFrameRate(int fps) {}
+  // Name with static lifetime for the active capture backend, or empty if unknown.
+  virtual const char* CaptureMethod() const { return ""; }
   // Controller-driven virtual "super screen": create a virtual monitor at the
-  // controller's resolution and stream it. Backends without virtual display
-  // support keep the default unsupported result.
+  // controller's resolution and stream it.
   virtual int SetSuperScreen(bool enable, int width, int height) {
     (void)enable; (void)width; (void)height; return -1;
   }
