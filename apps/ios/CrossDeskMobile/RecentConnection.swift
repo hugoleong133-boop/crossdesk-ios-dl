@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 
 enum RemoteHostPlatform: String, Codable {
-    case unknown, windows, macos, linux, ios, android, harmonyos
+    case unknown, windows, macos, linux, ios
 
     var displayName: String {
         switch self {
@@ -10,8 +10,6 @@ enum RemoteHostPlatform: String, Codable {
         case .macos: return "macOS"
         case .linux: return "Linux"
         case .ios: return "iOS"
-        case .android: return "Android"
-        case .harmonyos: return "HarmonyOS"
         case .unknown: return NSLocalizedString("未知", comment: "")
         }
     }

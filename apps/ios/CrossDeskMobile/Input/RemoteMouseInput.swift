@@ -10,15 +10,10 @@ extension CGPoint {
 
 /// Shared by the video surface and the virtual buttons. Coordinates always
 /// use normalized desktop coordinates.
-@MainActor final class RemoteMouseInput: ObservableObject {
-    nonisolated static let desktopBounds = CGRect(x: 0, y: 0, width: 1, height: 1)
+final class RemoteMouseInput: ObservableObject {
+    static let desktopBounds = CGRect(x: 0, y: 0, width: 1, height: 1)
     private var virtualPointerBounds = desktopBounds
-    @Published private var placedVirtualPointer: CGPoint?
-    private var initialVirtualPointer: CGPoint?
-    var virtualPointer: CGPoint? {
-        get { touchSurface?.fixedPointerTarget ?? placedVirtualPointer ?? initialVirtualPointer }
-        set { placedVirtualPointer = newValue }
-    }
+    @Published var virtualPointer: CGPoint?
     @Published var showsHardwareCursor = false
     var send: ((Float, Float, Int, Int) -> Void)?
     weak var touchSurface: RemoteTouchSurface?
@@ -68,21 +63,14 @@ extension CGPoint {
 
     func setVirtualPointerBounds(_ bounds: CGRect, initial: CGPoint) {
         virtualPointerBounds = bounds
-        initialVirtualPointer = initial.clamped(to: bounds)
-        if let placedVirtualPointer {
-            let point = placedVirtualPointer.clamped(to: bounds)
-            if point != placedVirtualPointer { virtualPointer = point }
-        }
+        let point = (virtualPointer ?? initial).clamped(to: bounds)
+        if virtualPointer != point { virtualPointer = point }
     }
 
     func moveVirtualPointer(by delta: CGSize, sendMove: Bool = true) {
-        if let surface = touchSurface, surface.fixedMousePointer {
-            surface.panFromFixedPointer(delta)
-        } else {
-            guard let point = virtualPointer, viewportSize.width > 0, viewportSize.height > 0 else { return }
-            virtualPointer = CGPoint(x: point.x + delta.width / viewportSize.width,
-                                     y: point.y + delta.height / viewportSize.height).clamped(to: virtualPointerBounds)
-        }
+        guard let point = virtualPointer, viewportSize.width > 0, viewportSize.height > 0 else { return }
+        virtualPointer = CGPoint(x: point.x + delta.width / viewportSize.width,
+                                 y: point.y + delta.height / viewportSize.height).clamped(to: virtualPointerBounds)
         aimVirtualPointer()
         if sendMove { emit(0) }
     }
