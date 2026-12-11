@@ -605,9 +605,6 @@ final class NativeSession implements AutoCloseable {
             ui(() -> completion.accept(sent));
         });
     }
-    void sendClipboard(byte[] bytes) {
-        sendClipboard(bytes, sent -> {});
-    }
     void secureAttention() {
         if (viewOnly) return;
         execute(() -> {
