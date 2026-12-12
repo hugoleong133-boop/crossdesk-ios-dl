@@ -78,6 +78,9 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
     private boolean dragging, mouseStrokeActive, multiFinger, relative, viewportPanActive;
     private boolean singlePanActive, singlePanCandidate;
     private float singlePanLastX, singlePanLastY;
+    private boolean zoomPanArmed, zoomPanActive;
+    private float zoomPanLastX, zoomPanLastY;
+    private long zoomPanDownAt;
     private float lastX,lastY,gestureX,gestureY;
     private float pinchSpan;
     private long touchRevision;
@@ -140,7 +143,7 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
     }
 
     void dragMouseGrip(float dx, float dy) {
-        if (virtualMouse == null || fixedMousePointer || (dx == 0 && dy == 0)) return;
+        if (virtualMouse == null || (dx == 0 && dy == 0)) return;
         manualBarX = virtualMouse.getTranslationX() + dx;
         manualBarY = virtualMouse.getTranslationY() + dy;
         layoutMouseBarButtons(mouseBarMaxY(viewport));
@@ -906,6 +909,36 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
         if (isMouse(e)) return hardwareMouse(e);
         if (synthesizedWheel.onTouchEvent(e)) return true;
         int action = e.getActionMasked();
+        // Zoomed picture: a long press followed by a drag pans the enlarged
+        // view; a normal drag still moves the remote pointer/file. This keeps
+        // both file dragging and page panning available without stealing taps.
+        if (!gameMode && !session.isViewOnly() && viewport.isZoomed() &&
+                e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
+            if (action == MotionEvent.ACTION_DOWN && e.getPointerCount() == 1) {
+                zoomPanArmed = true; zoomPanActive = false;
+                zoomPanLastX = e.getX(); zoomPanLastY = e.getY();
+                zoomPanDownAt = android.os.SystemClock.elapsedRealtime();
+            } else if (action == MotionEvent.ACTION_MOVE && zoomPanArmed && e.getPointerCount() == 1) {
+                float mx = e.getX(), my = e.getY();
+                if (!zoomPanActive && Math.hypot(mx - zoomPanLastX, my - zoomPanLastY) > dragSlop) {
+                    if (android.os.SystemClock.elapsedRealtime() - zoomPanDownAt >= 350) {
+                        zoomPanActive = true;
+                        if (dragging) { mouseInput.gestureLeft(false); dragging = false; }
+                        mouseStrokeActive = false;
+                    } else {
+                        zoomPanArmed = false;
+                    }
+                }
+                if (zoomPanActive) {
+                    viewport.panBy(mx - zoomPanLastX, my - zoomPanLastY);
+                    applyViewport();
+                    zoomPanLastX = mx; zoomPanLastY = my;
+                    return true;
+                }
+            } else if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL || e.getPointerCount() > 1) {
+                zoomPanArmed = false; zoomPanActive = false;
+            }
+        }
         if (action == MotionEvent.ACTION_DOWN) setHardwarePointerDevice(NO_MOUSE);
         if (!gameMode && e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER && handleNativeTouch(e)) {
             return true;
