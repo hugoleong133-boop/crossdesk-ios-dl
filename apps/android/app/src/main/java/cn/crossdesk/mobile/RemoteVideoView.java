@@ -909,25 +909,23 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
         if (isMouse(e)) return hardwareMouse(e);
         if (synthesizedWheel.onTouchEvent(e)) return true;
         int action = e.getActionMasked();
-        // Zoomed picture: a long press followed by a drag pans the enlarged
-        // view; a normal drag still moves the remote pointer/file. This keeps
-        // both file dragging and page panning available without stealing taps.
+        // Zoomed picture: single-finger drag pans the enlarged view by default.
+        // If the user just tapped a remote item (within 1.2s), the next drag is
+        // treated as a file/pointer drag instead. This restores 1.7.9-style
+        // page movement while keeping file drag available after selecting it.
         if (!gameMode && !session.isViewOnly() && viewport.isZoomed() &&
                 e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
             if (action == MotionEvent.ACTION_DOWN && e.getPointerCount() == 1) {
-                zoomPanArmed = true; zoomPanActive = false;
+                boolean selectedRecently = lastTapTime >= 0 &&
+                        e.getEventTime() - lastTapTime <= 1200;
+                zoomPanArmed = !selectedRecently; zoomPanActive = false;
                 zoomPanLastX = e.getX(); zoomPanLastY = e.getY();
-                zoomPanDownAt = android.os.SystemClock.elapsedRealtime();
             } else if (action == MotionEvent.ACTION_MOVE && zoomPanArmed && e.getPointerCount() == 1) {
                 float mx = e.getX(), my = e.getY();
                 if (!zoomPanActive && Math.hypot(mx - zoomPanLastX, my - zoomPanLastY) > dragSlop) {
-                    if (android.os.SystemClock.elapsedRealtime() - zoomPanDownAt >= 350) {
-                        zoomPanActive = true;
-                        if (dragging) { mouseInput.gestureLeft(false); dragging = false; }
-                        mouseStrokeActive = false;
-                    } else {
-                        zoomPanArmed = false;
-                    }
+                    zoomPanActive = true;
+                    if (dragging) { mouseInput.gestureLeft(false); dragging = false; }
+                    mouseStrokeActive = false;
                 }
                 if (zoomPanActive) {
                     viewport.panBy(mx - zoomPanLastX, my - zoomPanLastY);

@@ -225,7 +225,7 @@ final class SessionControls extends FrameLayout {
         mouseBar=bar;
         // Keep the bar above the video for split touch, and below the orb and menu.
         safeArea.addView(bar,controlsIndex,new FrameLayout.LayoutParams(ui.dp(VirtualMouseBar.WIDTH_DP),ui.dp(VirtualMouseBar.HEIGHT_DP),Gravity.TOP|Gravity.LEFT));
-        drag(bar.dragHandle,bar,null);
+        // VirtualMouseBar owns dragHandle touch so collapsed icon can move independently.
         bar.setVisibility(GONE);
     }
     void cancelMouseInput(){if(gameVideo!=null)gameVideo.releaseMouse();if(mouseBar!=null)mouseBar.cancelInput(); if(gameActive)gamePad.release();}
