@@ -60,6 +60,36 @@ final class VirtualMouseBar extends LinearLayout {
         row.setMotionEventSplittingEnabled(true);
         this.row = row;
         dragHandle.setOnClickListener(v -> setCollapsed(!collapsed));
+        dragHandle.setOnTouchListener(new View.OnTouchListener() {
+            float downRawX, downRawY, startTx, startTy;
+            boolean moved;
+            @Override public boolean onTouch(View v, MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downRawX = event.getRawX(); downRawY = event.getRawY();
+                        startTx = getTranslationX(); startTy = getTranslationY();
+                        moved = false;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        float dx = event.getRawX() - downRawX;
+                        float dy = event.getRawY() - downRawY;
+                        if (!moved && Math.hypot(dx, dy) > ui.dp(4)) moved = true;
+                        if (moved) {
+                            setTranslationX(startTx + dx);
+                            setTranslationY(startTy + dy);
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (moved) return true;
+                        v.performClick();
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        return true;
+                    default:
+                        return true;
+                }
+            }
+        });
         addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, ui.dp(PINNED_HEIGHT_DP)));
         keys[0] = key(L10n.tr("鼠标左键，按住并拖动，松开结束拖拽"), 0);
         keys[1] = key(L10n.tr("鼠标滚轮，上下滑动，可滑出按键范围"), 1);

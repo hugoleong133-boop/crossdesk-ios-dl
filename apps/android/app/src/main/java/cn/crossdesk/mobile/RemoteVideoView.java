@@ -906,42 +906,6 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
         if (isMouse(e)) return hardwareMouse(e);
         if (synthesizedWheel.onTouchEvent(e)) return true;
         int action = e.getActionMasked();
-        // Zoomed picture: a single finger drag pans the enlarged view. Do not
-        // consume the initial DOWN, otherwise a second finger can never start
-        // a pinch (which made zoom-out impossible).
-        if (!gameMode && !session.isViewOnly() && viewport.isZoomed() &&
-                e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
-            if (action == MotionEvent.ACTION_DOWN && e.getPointerCount() == 1) {
-                singlePanCandidate = true;
-                singlePanLastX = e.getX();
-                singlePanLastY = e.getY();
-            } else if (action == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1 && singlePanCandidate) {
-                float dx = e.getX() - singlePanLastX;
-                float dy = e.getY() - singlePanLastY;
-                if (!singlePanActive && Math.hypot(dx, dy) > dragSlop) {
-                    singlePanActive = true;
-                    if (dragging) { mouseInput.gestureLeft(false); dragging = false; }
-                    mouseStrokeActive = false;
-                }
-                if (singlePanActive) {
-                    singlePanLastX = e.getX();
-                    singlePanLastY = e.getY();
-                    viewport.panBy(dx, dy);
-                    applyViewport();
-                    return true;
-                }
-            } else if (action == MotionEvent.ACTION_POINTER_DOWN || e.getPointerCount() > 1) {
-                singlePanCandidate = false;
-                singlePanActive = false;
-            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                if (singlePanActive) {
-                    singlePanCandidate = false;
-                    singlePanActive = false;
-                    return true;
-                }
-                singlePanCandidate = false;
-            }
-        }
         if (action == MotionEvent.ACTION_DOWN) setHardwarePointerDevice(NO_MOUSE);
         if (!gameMode && e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER && handleNativeTouch(e)) {
             return true;
