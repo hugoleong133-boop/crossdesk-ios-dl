@@ -580,3 +580,12 @@ int main(int argc, char* argv[]) {
   return RunApplication(argc, argv, login_launch);
 #endif
 }
+
+#if defined(__APPLE__)
+// macOS 14's libc++.1.dylib lacks this symbol, which newer libc++ headers
+// reference when constructing std::exception_ptr. The ABI layout is a single
+// pointer, so returning the native pointer preserves the exception_ptr value.
+extern "C" void* _ZNSt13exception_ptr31__from_native_exception_pointerEPv(void* p) {
+    return p;
+}
+#endif
