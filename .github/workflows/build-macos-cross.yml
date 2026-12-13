@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           ver="$CROSSDESK_VERSION_ARG"
           xmake repo -u
-          xmake f -v -p macosx -a x86_64 -m release --CROSSDESK_VERSION="$ver" --CROSSDESK_PORTABLE=false -y
+          xmake f -v -p macosx -a x86_64 -m release --CROSSDESK_VERSION="$ver" --CROSSDESK_PORTABLE=false -y --target_minver=14.0
           ok=0
           for attempt in 1 2 3; do
             if xmake b -vy crossdesk crossdesk_updater; then ok=1; break; fi
