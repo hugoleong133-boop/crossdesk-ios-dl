@@ -107,6 +107,9 @@ function setup_platform_settings()
         add_cxflags("-Wno-unused-variable")
     elseif is_os("macosx") then
         add_cxflags("-Wno-unused-variable")
+        add_cxflags("-mmacosx-version-min=14.0")
+        add_mxxflags("-mmacosx-version-min=14.0")
+        add_ldflags("-mmacosx-version-min=14.0")
         add_frameworks("Cocoa", "CoreGraphics", "ColorSync", "Metal", "QuartzCore", "IOKit",
             "IOSurface",
             "ScreenCaptureKit", "AVFoundation", "CoreMedia", "CoreVideo",
