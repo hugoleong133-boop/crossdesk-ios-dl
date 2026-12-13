@@ -1,12 +1,18 @@
-name: Probe macOS libc++
+name: Probe macOS runners
 on:
   workflow_dispatch:
 jobs:
   probe:
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-14-large, macos-13]
+    runs-on: ${{ matrix.os }}
     steps:
-      - name: Locate libc++
+      - name: Info
         run: |
-          xcode-select -p
-          xcrun --find clang++
-          find /Applications -name 'libc++.a' -o -name 'libc++abi.a' 2>/dev/null | head -20
+          uname -m
+          sw_vers
+          xcodebuild -version || true
+          xcrun --show-sdk-version || true
+          xcode-select -p || true
