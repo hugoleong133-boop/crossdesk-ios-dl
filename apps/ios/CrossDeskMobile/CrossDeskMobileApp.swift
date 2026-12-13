@@ -38,6 +38,21 @@ enum AppOrientation {
         }
     }
 
+    /// System document/photo pickers should be presented in portrait even
+    /// while the remote session itself is locked to landscape.
+    nonisolated static func enterPicker() {
+        DispatchQueue.main.async {
+            CrossDeskAppDelegate.supportedOrientations = .portrait
+            apply(to: .portrait)
+        }
+    }
+
+    nonisolated static func leavePicker() {
+        DispatchQueue.main.async {
+            apply(to: sessionOrientations ?? .portrait)
+        }
+    }
+
     private static func apply(to orientations: UIInterfaceOrientationMask) {
         // iPad keeps every orientation available, including in resizable windows.
         guard UIDevice.current.userInterfaceIdiom != .pad else { return }

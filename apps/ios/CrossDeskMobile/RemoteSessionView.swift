@@ -411,6 +411,12 @@ struct RemoteSessionView: View {
             sendPickedPhotos(items)
             photoPickerItems = []
         }
+        .onChange(of: showingFileImporter) { active in
+            if active { AppOrientation.enterPicker() } else { AppOrientation.leavePicker() }
+        }
+        .onChange(of: showingPhotoPicker) { active in
+            if active { AppOrientation.enterPicker() } else { AppOrientation.leavePicker() }
+        }
         .sheet(isPresented: $showingFileBrowser) {
             RemoteFileBrowserView(browser: session.fileBrowser)
         }

@@ -1580,6 +1580,12 @@ struct QuickFileSessionView: View {
             if session.pendingQuickFileAction == .send { showingFileImporter = true }
             if session.pendingQuickFileAction == .photo { showingPhotoPicker = true }
         }
+        .onChange(of: showingFileImporter) { active in
+            if active { AppOrientation.enterPicker() } else { AppOrientation.leavePicker() }
+        }
+        .onChange(of: showingPhotoPicker) { active in
+            if active { AppOrientation.enterPicker() } else { AppOrientation.leavePicker() }
+        }
         .onChange(of: session.isConnected) { connected in
             if connected { session.lockComputer() }
         }
