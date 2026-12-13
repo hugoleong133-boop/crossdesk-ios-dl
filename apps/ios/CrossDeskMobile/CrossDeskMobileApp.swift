@@ -15,6 +15,7 @@ final class CrossDeskAppDelegate: NSObject, UIApplicationDelegate {
 @MainActor
 enum AppOrientation {
     private static var sessionOrientations: UIInterfaceOrientationMask?
+    private static var quickFilePortrait = false
 
     nonisolated static func setSessionAutoRotate(_ enabled: Bool) {
         DispatchQueue.main.async {
@@ -49,6 +50,21 @@ enum AppOrientation {
 
     nonisolated static func leavePicker() {
         DispatchQueue.main.async {
+            apply(to: quickFilePortrait ? .portrait : (sessionOrientations ?? .portrait))
+        }
+    }
+
+    nonisolated static func enterQuickFile() {
+        DispatchQueue.main.async {
+            quickFilePortrait = true
+            CrossDeskAppDelegate.supportedOrientations = .portrait
+            apply(to: .portrait)
+        }
+    }
+
+    nonisolated static func leaveQuickFile() {
+        DispatchQueue.main.async {
+            quickFilePortrait = false
             apply(to: sessionOrientations ?? .portrait)
         }
     }

@@ -390,14 +390,12 @@ struct RemoteSessionView: View {
         }
         .fileImporter(isPresented: $showingFileImporter,
                       allowedContentTypes: [.item],
-                      allowsMultipleSelection: false) { result in
+                      allowsMultipleSelection: true) { result in
             switch result {
             case let .success(urls):
-                if let url = urls.first, let local = importFileForSending(url) {
-                    session.sendFile(local)
-                } else {
-                    session.fileImportFailed()
-                }
+                let copied = urls.compactMap { importFileForSending($0) }
+                if copied.isEmpty { session.fileImportFailed() }
+                for local in copied { session.sendFile(local) }
             case .failure:
                 session.fileImportFailed()
             }
@@ -580,6 +578,9 @@ struct RemoteSessionView: View {
             try FileManager.default.copyItem(at: url, to: dest)
             return dest
         } catch {
+            if let data = try? Data(contentsOf: url) {
+                do { try data.write(to: dest); return dest } catch { return nil }
+            }
             return nil
         }
     }

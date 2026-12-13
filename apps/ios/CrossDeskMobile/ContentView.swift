@@ -1526,13 +1526,26 @@ struct QuickFileSessionView: View {
                               ? "arrow.up.circle.fill" : "doc.badge.plus")
                             .font(.system(size: 46))
                             .foregroundStyle(Color.accentColor)
-                        Text(statusText ?? session.transferStatus)
+                        Text(session.transferStatus.isEmpty ? (statusText ?? "準備中…") : session.transferStatus)
                             .font(.headline)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal)
                         if session.transferProgress > 0 && session.transferProgress < 1 {
                             ProgressView(value: session.transferProgress)
                                 .frame(maxWidth: 260)
+                        }
+                        Button {
+                            if session.pendingQuickFileAction == .photo {
+                                showingPhotoPicker = true
+                            } else {
+                                showingFileImporter = true
+                            }
+                        } label: {
+                            Label("新增", systemImage: "plus.circle.fill")
+                                .font(.headline)
+                                .padding(.horizontal, 24)
+                                .padding(.vertical, 10)
+                                .background(Color.accentColor.opacity(0.15), in: Capsule())
                         }
                         Text("選取後會顯示已提交的檔案與上傳進度。")
                             .font(.footnote)
@@ -1577,9 +1590,11 @@ struct QuickFileSessionView: View {
             }
         }
         .onAppear {
+            AppOrientation.enterQuickFile()
             if session.pendingQuickFileAction == .send { showingFileImporter = true }
             if session.pendingQuickFileAction == .photo { showingPhotoPicker = true }
         }
+        .onDisappear { AppOrientation.leaveQuickFile() }
         .onChange(of: showingFileImporter) { active in
             if active { AppOrientation.enterPicker() } else { AppOrientation.leavePicker() }
         }
@@ -1601,6 +1616,9 @@ struct QuickFileSessionView: View {
             try FileManager.default.copyItem(at: url, to: dest)
             return dest
         } catch {
+            if let data = try? Data(contentsOf: url) {
+                do { try data.write(to: dest); return dest } catch { return nil }
+            }
             return nil
         }
     }
