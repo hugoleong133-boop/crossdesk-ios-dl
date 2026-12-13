@@ -105,6 +105,22 @@ function setup_platform_settings()
         end
 
         add_cxflags("-Wno-unused-variable")
+        -- macOS 14 lacks the new libc++ exception_ptr ABI symbol shipped in
+        -- macOS 15's libc++. Link Xcode's static libc++ so the app remains
+        -- runnable on the 14.x deployment target.
+        local xcode_lib = "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+        local static_libs = {}
+        if os.isfile(path.join(xcode_lib, "libc++.a")) then
+            table.insert(static_libs, "-nostdlib++")
+            table.insert(static_libs, path.join(xcode_lib, "libc++.a"))
+        end
+        if os.isfile(path.join(xcode_lib, "libc++abi.a")) then
+            table.insert(static_libs, path.join(xcode_lib, "libc++abi.a"))
+        end
+        if os.isfile(path.join(xcode_lib, "libunwind.a")) then
+            table.insert(static_libs, path.join(xcode_lib, "libunwind.a"))
+        end
+        if #static_libs > 0 then add_ldflags(static_libs) end
     elseif is_os("macosx") then
         add_cxflags("-Wno-unused-variable")
         add_frameworks("Cocoa", "CoreGraphics", "ColorSync", "Metal", "QuartzCore", "IOKit",
