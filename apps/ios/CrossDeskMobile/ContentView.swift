@@ -484,7 +484,7 @@ private struct ConnectionHomeView: View {
                 Text(NSLocalizedString("远程桌面", comment: ""))
                     .font(.title3.weight(.bold))
                 Spacer(minLength: 12)
-                Toggle(NSLocalizedString("仅观看", comment: ""), isOn: $session.connectViewOnly)
+                Toggle(NSLocalizedString("僅觀看", comment: ""), isOn: $session.connectViewOnly)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
                     .toggleStyle(ConnectionModeToggleStyle())
@@ -848,7 +848,7 @@ private struct RecentConnectionCard: View {
                     .strokeBorder(Color(.separator).opacity(0.35), lineWidth: 1)
                     .allowsHitTesting(false)
             }
-            .alert(NSLocalizedString("修改名称", comment: ""), isPresented: $renaming) {
+            .alert(NSLocalizedString("修改名稱", comment: ""), isPresented: $renaming) {
                 TextField(connection.hostName, text: $nameDraft)
                 Button(NSLocalizedString("取消", comment: ""), role: .cancel) {}
                 Button(NSLocalizedString("保存", comment: "")) { rename(nameDraft) }
@@ -927,23 +927,23 @@ private struct RecentConnectionCard: View {
     }
 
     @ViewBuilder private var actions: some View {
-        Button(action: watch) { Label(NSLocalizedString("仅观看", comment: ""), systemImage: "play.fill") }
+        Button(action: watch) { Label(NSLocalizedString("僅觀看", comment: ""), systemImage: "play.fill") }
         Button { quickFileAction(.send) } label: {
-            Label(NSLocalizedString("传输档案", comment: ""), systemImage: "folder.badge.plus")
+            Label(NSLocalizedString("傳送檔案", comment: ""), systemImage: "folder.badge.plus")
         }
         Button { quickFileAction(.download) } label: {
-            Label(NSLocalizedString("从电脑下载", comment: ""), systemImage: "arrow.down.circle")
+            Label(NSLocalizedString("從電腦下載", comment: ""), systemImage: "arrow.down.circle")
         }
         Button { quickFileAction(.photo) } label: {
-            Label(NSLocalizedString("发送照片&视频", comment: ""), systemImage: "photo.on.rectangle.angled")
+            Label(NSLocalizedString("傳送照片&影片", comment: ""), systemImage: "photo.on.rectangle.angled")
         }
         Button {
             nameDraft = connection.displayName
             renaming = true
-        } label: { Label(NSLocalizedString("修改名称", comment: ""), systemImage: "pencil") }
-        Button(action: editGroups) { Label(NSLocalizedString("修改分组", comment: ""), systemImage: "folder") }
+        } label: { Label(NSLocalizedString("修改名稱", comment: ""), systemImage: "pencil") }
+        Button(action: editGroups) { Label(NSLocalizedString("修改分組", comment: ""), systemImage: "folder") }
         Button(role: .destructive, action: delete) {
-            Label(NSLocalizedString("删除记录", comment: ""), systemImage: "trash")
+            Label(NSLocalizedString("刪除記錄", comment: ""), systemImage: "trash")
         }
     }
 }
@@ -990,7 +990,7 @@ private struct RecentGroupEditor: View {
                     Text("\(device.displayName) · ID \(device.id)").textCase(nil)
                 }
             }
-            .navigationTitle(NSLocalizedString("修改分组", comment: ""))
+            .navigationTitle(NSLocalizedString("修改分組", comment: ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1512,50 +1512,41 @@ struct QuickFileSessionView: View {
     @State private var showingPhotoPicker = false
     @State private var showingFileImporter = false
     @State private var photoItems: [PhotosPickerItem] = []
+    @State private var statusText: String?
 
     var body: some View {
         NavigationStack {
             Group {
-                switch session.pendingQuickFileAction {
-                case .download:
+                if session.pendingQuickFileAction == .download {
                     RemoteFileBrowserView(browser: session.fileBrowser)
-                case .send, .photo:
-                    VStack(spacing: 22) {
+                } else {
+                    VStack(spacing: 18) {
                         Spacer()
-                        Button {
-                            showingPhotoPicker = true
-                        } label: {
-                            Label(NSLocalizedString("发送照片&视频", comment: ""),
-                                  systemImage: "photo.on.rectangle.angled")
-                                .font(.headline)
+                        Image(systemName: session.transferProgress > 0 && session.transferProgress < 1
+                              ? "arrow.up.circle.fill" : "doc.badge.plus")
+                            .font(.system(size: 46))
+                            .foregroundStyle(Color.accentColor)
+                        Text(statusText ?? session.transferStatus)
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal)
+                        if session.transferProgress > 0 && session.transferProgress < 1 {
+                            ProgressView(value: session.transferProgress)
                                 .frame(maxWidth: 260)
-                                .padding(.vertical, 14)
-                                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12))
-                                .foregroundStyle(.white)
                         }
-                        Button {
-                            showingFileImporter = true
-                        } label: {
-                            Label(NSLocalizedString("发送文件", comment: ""),
-                                  systemImage: "folder.badge.plus")
-                                .font(.headline)
-                                .frame(maxWidth: 260)
-                                .padding(.vertical, 14)
-                                .background(Color(.secondarySystemGroupedBackground),
-                                            in: RoundedRectangle(cornerRadius: 12))
-                        }
+                        Text("選取後會顯示已提交的檔案與上傳進度。")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                         Spacer()
                     }
-                case nil:
-                    ProgressView(NSLocalizedString("正在连接…", comment: ""))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle(NSLocalizedString("玄控 · 文件", comment: ""))
+            .navigationTitle("玄控 · 檔案")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("关闭", comment: "")) {
+                    Button("關閉") {
                         session.disconnect()
                         session.quickFileActive = false
                         session.pendingQuickFileAction = nil
@@ -1574,12 +1565,19 @@ struct QuickFileSessionView: View {
         }
         .fileImporter(isPresented: $showingFileImporter,
                       allowedContentTypes: [.item],
-                      allowsMultipleSelection: false) { result in
-            if case let .success(urls) = result, let url = urls.first {
-                session.sendFile(url)
+                      allowsMultipleSelection: true) { result in
+            switch result {
+            case let .success(urls):
+                let copied = urls.compactMap { importFile($0) }
+                for url in copied { session.sendFile(url) }
+                statusText = copied.isEmpty ? "未選取檔案" : "已提交 \(copied.count) 個檔案，正在上傳…"
+            case .failure:
+                session.fileImportFailed()
+                statusText = "無法讀取所選檔案，請重試"
             }
         }
         .onAppear {
+            if session.pendingQuickFileAction == .send { showingFileImporter = true }
             if session.pendingQuickFileAction == .photo { showingPhotoPicker = true }
         }
         .onChange(of: session.isConnected) { connected in
@@ -1587,7 +1585,22 @@ struct QuickFileSessionView: View {
         }
     }
 
+    private func importFile(_ url: URL) -> URL? {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        let dest = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension(url.pathExtension)
+        do {
+            try FileManager.default.copyItem(at: url, to: dest)
+            return dest
+        } catch {
+            return nil
+        }
+    }
+
     private func sendPicked(_ items: [PhotosPickerItem]) {
+        statusText = "已提交 \(items.count) 個照片/影片，正在上傳…"
         Task {
             for item in items {
                 guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
@@ -1601,3 +1614,4 @@ struct QuickFileSessionView: View {
         }
     }
 }
+

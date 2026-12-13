@@ -391,9 +391,14 @@ struct RemoteSessionView: View {
         .fileImporter(isPresented: $showingFileImporter,
                       allowedContentTypes: [.item],
                       allowsMultipleSelection: false) { result in
-            if case let .success(urls) = result, let url = urls.first {
-                session.sendFile(url)
-            } else if case .failure = result {
+            switch result {
+            case let .success(urls):
+                if let url = urls.first, let local = importFileForSending(url) {
+                    session.sendFile(local)
+                } else {
+                    session.fileImportFailed()
+                }
+            case .failure:
                 session.fileImportFailed()
             }
         }
