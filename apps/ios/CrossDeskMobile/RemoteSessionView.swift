@@ -569,6 +569,21 @@ struct RemoteSessionView: View {
         }
     }
 
+    /// Copy a Files-app URL into app-owned temporary storage before sending.
+    private func importFileForSending(_ url: URL) -> URL? {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        let dest = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension(url.pathExtension)
+        do {
+            try FileManager.default.copyItem(at: url, to: dest)
+            return dest
+        } catch {
+            return nil
+        }
+    }
+
     /// Load photo/video picker results and hand them to the existing file sender.
     private func sendPickedPhotos(_ items: [PhotosPickerItem]) {
         Task {
