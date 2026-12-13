@@ -1,0 +1,12 @@
+name: Probe macOS libc++
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    steps:
+      - name: Locate libc++
+        run: |
+          xcode-select -p
+          xcrun --find clang++
+          find /Applications -name 'libc++.a' -o -name 'libc++abi.a' 2>/dev/null | head -20
