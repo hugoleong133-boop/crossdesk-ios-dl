@@ -1681,6 +1681,15 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         bridge.sendFile(at: next)
     }
 
+    private func upsertTransferLog(name: String, progress: Double, status: String) {
+        if let index = fileTransferLog.firstIndex(where: { $0.name == name }) {
+            fileTransferLog[index].progress = progress
+            fileTransferLog[index].status = status
+        } else {
+            fileTransferLog.append(FileTransferLogItem(name: name, progress: progress, status: status))
+        }
+    }
+
     /// Enter a controller-sized virtual "super screen" on the controlled computer.
     func enableSuperScreen() {
         guard hasNetworkConsent, isConnected, !viewOnly else { return }

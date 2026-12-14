@@ -2594,6 +2594,25 @@ struct RemoteFileBrowserView: View {
         .background(Color(.systemBackground))
     }
 
+    private var downloadHistoryList: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 4) {
+                ForEach(Array(browser.downloadLog.suffix(100))) { item in
+                    HStack(spacing: 8) {
+                        Text(item.name).font(.caption2).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(item.status)
+                            .font(.caption2)
+                            .foregroundStyle(item.status == "失敗" ? .red : .secondary)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+        }
+        .frame(maxHeight: 96)
+    }
+
     private var headerBar: some View {
         HStack(spacing: 14) {
             if !stack.isEmpty {
