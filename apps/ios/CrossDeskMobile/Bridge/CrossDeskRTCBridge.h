@@ -106,6 +106,8 @@ typedef struct {
     supportsMicrophone:(BOOL)supportsMicrophone
       lockOnDisconnect:(nullable NSNumber *)lockOnDisconnect
  otherControllersConnected:(BOOL)otherControllersConnected;
+- (void)rtcBridge:(CrossDeskRTCBridge *)bridge windowsUnlock:(NSString *)state
+           target:(NSString *)target allowBlank:(BOOL)allowBlank;
 - (void)rtcBridge:(CrossDeskRTCBridge *)bridge disconnectLockResult:(uint32_t)requestID accepted:(BOOL)accepted;
 - (void)rtcBridge:(CrossDeskRTCBridge *)bridge microphoneRequest:(uint32_t)request
           sharing:(BOOL)sharing error:(NSString *)error;
@@ -149,9 +151,14 @@ typedef struct {
 - (void)rtcBridge:(CrossDeskRTCBridge *)bridge
     didSendPrivacyRequest:(uint32_t)requestID success:(BOOL)success;
 - (void)rtcBridge:(CrossDeskRTCBridge *)bridge
-    didUpdateFileTransfer:(NSString *)fileName
-                 progress:(double)progress
-                  sending:(BOOL)sending;
+    didReceiveFileBrowser:(NSData *)event;
+- (void)rtcBridge:(CrossDeskRTCBridge *)bridge
+    didUpdateFile:(uint32_t)fileID
+             name:(NSString *)name
+         progress:(double)progress
+          sending:(BOOL)sending
+     completedURL:(nullable NSURL *)completedURL
+    NS_SWIFT_NAME(rtcBridge(_:didUpdateFile:name:progress:sending:completedURL:));
 - (void)rtcBridge:(CrossDeskRTCBridge *)bridge
     didReceiveFileAtURL:(NSURL *)fileURL;
 /// A raw `file_browser` control-stream message from the controlled computer.
@@ -178,6 +185,7 @@ typedef struct {
 - (instancetype)initWithAudioQueue:(dispatch_queue_t)queue
                       audioHandler:(void (^)(NSData *pcm, NSTimeInterval receivedAt))handler;
 @property(nonatomic) BOOL viewOnly;
+@property(atomic) BOOL windowsUnlockPending;
 + (NSString *)gameLayout:(NSString *)request NS_SWIFT_NAME(gameLayout(_:));
 + (NSString *)diagnosticReport:(NSString *)host port:(NSInteger)port lastFailure:(BOOL)failure
     NS_SWIFT_NAME(diagnosticReport(_:port:lastFailure:));
@@ -221,8 +229,11 @@ typedef struct {
                  password:(NSString *)password
               expectedKey:(NSString *)expectedKey
                     saved:(BOOL)saved
+            windowsUnlock:(BOOL)windowsUnlock
                forceRelay:(BOOL)forceRelay
        displayResolutions:(NSData *)displayResolutions;
+- (void)submitWindowsUnlock:(NSString *)target password:(NSString *)password blank:(BOOL)blank
+                 completion:(void (^)(BOOL))completion;
 - (void)disconnect;
 - (void)verifySignalingAfterBackground:(BOOL)afterBackground
     NS_SWIFT_NAME(verifySignaling(afterBackground:));
@@ -250,7 +261,8 @@ typedef struct {
 - (void)setMicrophoneRequest:(uint32_t)request windows:(BOOL)windows;
 - (void)setAudioEnabled:(BOOL)enabled;
 - (void)sendClipboardText:(NSString *)text completion:(void (^)(BOOL success))completion;
-- (void)sendFileAtURL:(NSURL *)fileURL;
+- (void)browseFiles:(NSData *)request NS_SWIFT_NAME(browseFiles(_:));
+- (uint32_t)sendFileAtURL:(NSURL *)fileURL NS_SWIFT_NAME(sendFile(at:));
 /// Send a raw `file_browser` request/reply to the controlled computer over the
 /// reliable control stream. Callers pass UTF-8 JSON.
 - (void)sendFileBrowserMessage:(NSData *)message;

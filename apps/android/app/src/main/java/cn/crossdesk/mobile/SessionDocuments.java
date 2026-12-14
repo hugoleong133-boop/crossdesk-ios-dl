@@ -24,7 +24,8 @@ final class SessionDocuments {
     }
     void prepare(Uri uri,Prepared callback){
         io.execute(()->{
-            File staged=null;String name="file";
+            File staged=null;
+            String name="file";
             try{
                 if(closed)return;
                 try(Cursor cursor=context.getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
