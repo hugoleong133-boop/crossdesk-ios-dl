@@ -402,7 +402,7 @@ struct RemoteSessionView: View {
         }
         .photosPicker(isPresented: $showingPhotoPicker,
                       selection: $photoPickerItems,
-                      maxSelectionCount: 20,
+                      maxSelectionCount: 100,
                       matching: .any(of: [.images, .videos]))
         .onChange(of: photoPickerItems) { items in
             guard !items.isEmpty else { return }

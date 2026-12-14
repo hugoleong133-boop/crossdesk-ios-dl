@@ -1560,7 +1560,7 @@ struct QuickFileSessionView: View {
                         }
                         if !session.fileTransferLog.isEmpty {
                             VStack(spacing: 6) {
-                                ForEach(Array(session.fileTransferLog.suffix(20))) { item in
+                                ForEach(Array(session.fileTransferLog.suffix(100))) { item in
                                     HStack(spacing: 8) {
                                         Text(item.name).font(.caption).lineLimit(1)
                                         Spacer(minLength: 4)
@@ -1607,7 +1607,7 @@ struct QuickFileSessionView: View {
         }
         .photosPicker(isPresented: $showingPhotoPicker,
                       selection: $photoItems,
-                      maxSelectionCount: 20,
+                      maxSelectionCount: 100,
                       matching: .any(of: [.images, .videos]))
         .onChange(of: photoItems) { items in
             guard !items.isEmpty else { return }
