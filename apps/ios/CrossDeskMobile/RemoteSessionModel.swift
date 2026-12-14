@@ -546,6 +546,8 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     /// When true the UI shows only the file workspace, never the remote video page.
     @Published var quickFileActive = false
     @Published private(set) var transferProgress = 0.0
+    private var uploadQueue: [URL] = []
+    private var uploadActive = false
     @Published private(set) var receivedFileURL: URL?
     @Published private(set) var superScreenActive = false
     @Published private(set) var superScreenSize = CGSize.zero
@@ -1055,6 +1057,8 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         transferStatus = ""
         transferProgress = 0
         fileTransferLog.removeAll()
+        uploadQueue.removeAll()
+        uploadActive = false
         receivedFileURL = nil
         fileBrowser.reset()
         unlock.refresh(for: "")
@@ -1662,19 +1666,19 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
 
     func sendFile(_ url: URL) {
         guard hasNetworkConsent, isConnected, !viewOnly else { return }
-        transferStatus = "\(NSLocalizedString("正在发送", comment: "")) \(url.lastPathComponent)"
-        transferProgress = 0
-        upsertTransferLog(name: url.lastPathComponent, progress: 0, status: "上傳中")
-        bridge.sendFile(at: url)
+        uploadQueue.append(url)
+        upsertTransferLog(name: url.lastPathComponent, progress: 0, status: "等待上傳")
+        pumpUploadQueue()
     }
 
-    private func upsertTransferLog(name: String, progress: Double, status: String) {
-        if let index = fileTransferLog.firstIndex(where: { $0.name == name }) {
-            fileTransferLog[index].progress = progress
-            fileTransferLog[index].status = status
-        } else {
-            fileTransferLog.append(FileTransferLogItem(name: name, progress: progress, status: status))
-        }
+    private func pumpUploadQueue() {
+        guard !uploadActive, !uploadQueue.isEmpty else { return }
+        let next = uploadQueue.removeFirst()
+        uploadActive = true
+        transferStatus = "\(NSLocalizedString("正在发送", comment: "")) \(next.lastPathComponent)"
+        transferProgress = 0
+        upsertTransferLog(name: next.lastPathComponent, progress: 0, status: "上傳中")
+        bridge.sendFile(at: next)
     }
 
     /// Enter a controller-sized virtual "super screen" on the controlled computer.
@@ -2159,6 +2163,10 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         fileBrowser.transferProgress = progress
         if !sending {
             fileBrowser.updateDownloadLog(name: fileName, progress: progress, status: progress >= 1 ? "已完成" : "下載中")
+        }
+        if sending && (progress < 0 || progress >= 1) {
+            uploadActive = false
+            pumpUploadQueue()
         }
     }
 
