@@ -1507,6 +1507,30 @@ import UniformTypeIdentifiers
 
 /// File-only session opened from a recent-device card. It never renders the
 /// remote video, so the controlled computer can stay locked while files move.
+struct DocumentFilePicker: UIViewControllerRepresentable {
+    let allowsMultipleSelection: Bool
+    let onPick: ([URL]) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
+        picker.allowsMultipleSelection = allowsMultipleSelection
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let parent: DocumentFilePicker
+        init(_ parent: DocumentFilePicker) { self.parent = parent }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            parent.onPick(urls)
+        }
+    }
+}
+
 struct QuickFileSessionView: View {
     @ObservedObject var session: RemoteSessionModel
     @State private var showingPhotoPicker = false
@@ -1590,17 +1614,12 @@ struct QuickFileSessionView: View {
             sendPicked(items)
             photoItems = []
         }
-        .fileImporter(isPresented: $showingFileImporter,
-                      allowedContentTypes: [.item],
-                      allowsMultipleSelection: true) { result in
-            switch result {
-            case let .success(urls):
+        .sheet(isPresented: $showingFileImporter) {
+            DocumentFilePicker(allowsMultipleSelection: true) { urls in
+                showingFileImporter = false
                 let copied = urls.compactMap { importFile($0) }
                 for url in copied { session.sendFile(url) }
                 statusText = copied.isEmpty ? "未選取檔案" : "已提交 \(copied.count) 個檔案，正在上傳…"
-            case .failure:
-                session.fileImportFailed()
-                statusText = "無法讀取所選檔案，請重試"
             }
         }
         .onAppear {
