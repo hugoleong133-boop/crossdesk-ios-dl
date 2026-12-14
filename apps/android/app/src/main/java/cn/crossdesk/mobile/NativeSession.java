@@ -639,7 +639,7 @@ final class NativeSession implements AutoCloseable {
                     file.delete();ui(()->{sendingFile=false;listener.fileTransfer(name,-1,true,null);});
                 }
             });}
-            public void failed(){ui(()->{sendingFile=false;listener.fileTransfer(L10n.tr("所选文件（无法读取或空间不足）"),-1,true,null);});}
+            public void failed(String name){ui(()->{sendingFile=false;listener.fileTransfer(name==null||name.isEmpty()?L10n.tr("所选文件（无法读取或空间不足）"):name,-1,true,null);});}
         });
     }
     void saveFile(File file,android.net.Uri destination){

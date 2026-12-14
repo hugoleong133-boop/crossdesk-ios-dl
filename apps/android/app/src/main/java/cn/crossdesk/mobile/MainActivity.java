@@ -60,6 +60,15 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private SecretStore unlockSecrets;
     private int pendingQuickAction;
     private boolean quickFileMode;
+    private int quickFileAction; // 0 none, 1 send file, 2 download, 3 photo (active quick-file page)
+    private int quickFileRestoreOrientation = -1;
+    private String quickFileStatusText = "";
+    private TextView quickFileStatus;
+    private LinearLayout quickFileHistory;
+    private View quickFilePage;
+    private final java.util.LinkedHashMap<String,TransferItem> transferHistory = new java.util.LinkedHashMap<>();
+    private final java.util.ArrayDeque<android.net.Uri> uploadQueue = new java.util.ArrayDeque<>();
+    private boolean uploadBusy;
     private final RecentConnectionPresence recentPresence=new RecentConnectionPresence();
     private LinearLayout recentGrid;
     private TextView recentCount, recentFilterButton;
@@ -491,16 +500,16 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     }
     private void showRecentActions(String server, JSONObject item) {
         String id = item.optString("id");
-        String[] actions = {L10n.tr("仅观看"), L10n.tr("修改名称"), L10n.tr("修改分组"), L10n.tr("删除记录"), L10n.tr("传输档案"), L10n.tr("从电脑下载"), L10n.tr("发送照片&视频")};
+        String[] actions = {L10n.tr("仅观看"), L10n.tr("修改名称"), L10n.tr("修改分组"), L10n.tr("删除记录"), L10n.tr("传送档案"), L10n.tr("从电脑下载"), L10n.tr("发送照片&视频")};
         new AlertDialog.Builder(this).setTitle(RecentConnections.displayName(item)).setItems(actions, (dialog, index) -> {
             switch (index) {
                 case 0: promptConnection(id, true); break;
                 case 1: editRecentDevice(server, item, false); break;
                 case 2: editRecentDevice(server, item, true); break;
                 case 3: history.delete(server, id); home(""); break;
-                case 4: pendingQuickAction=1; promptConnection(id); break;
-                case 5: pendingQuickAction=2; promptConnection(id); break;
-                case 6: pendingQuickAction=3; promptConnection(id); break;
+                case 4: pendingQuickAction=1; promptConnection(id, false); break;
+                case 5: pendingQuickAction=2; promptConnection(id, false); break;
+                case 6: pendingQuickAction=3; promptConnection(id, false); break;
             }
         }).show();
     }
@@ -624,6 +633,8 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         videoWidth=videoHeight=0;enteredPictureInPicture=false;
         pictureInPicture.disconnect();updatePictureInPicture();
         remoteServiceAvailable=false;receivedFile=null;
+        quickFileMode=false;quickFileAction=0;uploadBusy=false;uploadQueue.clear();transferHistory.clear();quickFileStatusText="";
+        quickFileStatus=null;quickFileHistory=null;quickFilePage=null;
         resetRemoteVersionCheck();
         sessionDefaults = defaultsForDevice(id);
         resetVideoSettings();
@@ -649,6 +660,78 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     private void applySessionOrientation() {
         RemoteOrientation.apply(this, RemoteOrientation.enabled(sessionDefaults, preferences),
                 !isTablet() && !isInMultiWindowMode());
+    }
+
+    /** Quick file / photo / download pages stay portrait; only a real desktop keeps RemoteOrientation. */
+    @android.annotation.SuppressLint("SourceLockedOrientationActivity")
+    private void enterQuickFilePortrait(){
+        if(quickFileRestoreOrientation<0)quickFileRestoreOrientation=getRequestedOrientation();
+        if(!isInMultiWindowMode()&&getRequestedOrientation()!=ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+    }
+    private void leaveQuickFileOrientation(){
+        int target=quickFileRestoreOrientation;quickFileRestoreOrientation=-1;
+        if(target<0||target==ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)return;
+        if(!isInMultiWindowMode()&&getRequestedOrientation()!=target)setRequestedOrientation(target);
+    }
+    private void closeQuickFile(){ if(quickFileMode||"quickfile".equals(page))end(""); }
+    private void openQuickPicker(){ if(!ready||session==null)return; if(quickFileAction==3)choosePhoto(); else chooseFile(); }
+
+    private void buildQuickFilePage(int action){
+        quickFileAction=action;quickFileMode=true;
+        enterQuickFilePortrait();
+        backAction=null;
+        installRoot("quickfile",false);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        LinearLayout bar=row();bar.setPadding(dp(12),0,dp(12),0);root.addView(bar,ui.size(-1,56));
+        bar.addView(ui.iconButton("close",L10n.tr("关闭"),this::closeQuickFile),ui.size(44,44));
+        TextView heading=text(action==2?L10n.tr("从电脑下载"):L10n.tr("传送档案"),17,true);
+        heading.setGravity(Gravity.CENTER);heading.setSingleLine(true);heading.setEllipsize(TextUtils.TruncateAt.END);
+        bar.addView(heading,new LinearLayout.LayoutParams(0,-1,1));
+        bar.addView(new View(this),ui.size(44,44));
+        if(action==2){
+            if(fileBrowser==null)fileBrowser=new RemoteFileBrowser(session);
+            FileBrowserView browser=new FileBrowserView(this,ui,fileBrowser,this::closeQuickFile);
+            root.addView(browser,new LinearLayout.LayoutParams(-1,0,1));
+            quickFilePage=browser;quickFileStatus=null;quickFileHistory=null;
+            return;
+        }
+        LinearLayout content=column();content.setGravity(Gravity.CENTER_HORIZONTAL);content.setPadding(dp(24),dp(24),dp(24),dp(16));
+        root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        content.addView(ui.icon(action==3?"eye":"folder",BLUE),ui.size(46,46));
+        ui.gap(content,12);
+        quickFileStatus=text("",16,true);quickFileStatus.setGravity(Gravity.CENTER);quickFileStatus.setPadding(dp(8),0,dp(8),0);
+        content.addView(quickFileStatus,new LinearLayout.LayoutParams(-1,-2));
+        ui.gap(content,14);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);
+        quickFileHistory=column();scroll.addView(quickFileHistory);content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        ui.gap(content,12);
+        TextView more=ui.primary(L10n.tr("新增"),this::openQuickPicker);content.addView(more,new LinearLayout.LayoutParams(-1,dp(46)));
+        ui.gap(content,8);
+        TextView hint=text(L10n.tr("选取文件后，这里会显示每个文件的上传进度。"),12,false);hint.setTextColor(SECONDARY);hint.setGravity(Gravity.CENTER);
+        content.addView(hint,new LinearLayout.LayoutParams(-1,-2));
+        quickFilePage=content;
+        renderQuickFile();
+    }
+    private void renderQuickFile(){
+        if(quickFileStatus!=null){
+            String summary=quickFileStatusText.isEmpty()?L10n.tr("准备中…"):quickFileStatusText;
+            quickFileStatus.setText(summary);
+        }
+        if(quickFileHistory==null)return;
+        quickFileHistory.removeAllViews();
+        if(transferHistory.isEmpty()){
+            TextView empty=text(L10n.tr("尚未选择文件"),13,false);empty.setTextColor(SECONDARY);empty.setPadding(0,dp(8),0,dp(8));quickFileHistory.addView(empty);return;
+        }
+        for(TransferItem item:transferHistory.values()){
+            LinearLayout line=row();line.setPadding(0,dp(8),0,dp(8));
+            TextView fileName=text(item.name,14,false);fileName.setSingleLine(true);fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            line.addView(fileName,new LinearLayout.LayoutParams(0,-2,1));
+            TextView state=text(item.status,12,true);state.setSingleLine(true);
+            state.setTextColor("失败".equals(item.status)?RED:("已完成".equals(item.status)?GREEN:SECONDARY));
+            LinearLayout.LayoutParams sp=ui.size(-2,-2);sp.leftMargin=dp(8);line.addView(state,sp);
+            quickFileHistory.addView(line);ui.divider(quickFileHistory);
+        }
     }
 
     private void sessionScreen(){
@@ -767,6 +850,11 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     private void end(String reason){
         if (disconnectDialog != null) disconnectDialog.dismiss();
         releaseKeys();
+        boolean wasQuickFile=quickFileMode;
+        quickFileMode=false;quickFileAction=0;uploadBusy=false;
+        uploadQueue.clear();transferHistory.clear();quickFileStatusText="";
+        quickFileStatus=null;quickFileHistory=null;quickFilePage=null;
+        if(wasQuickFile)leaveQuickFileOrientation();
         dismissPrivacyUnlockDialog();
         if(backgroundSession!=null){BackgroundSession retained=backgroundSession;backgroundSession=null;retained.detach(this);retained.finish(reason);}
         boolean closeWindow=isInPictureInPictureMode();
@@ -1230,7 +1318,9 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     }
     private void chooseFile(){
         if(!ready||session==null)return;
-        openDocument(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),PICK_FILE);
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        openDocument(intent,PICK_FILE);
     }
     private void openFileBrowser(){
         if(session==null)return;
@@ -1241,7 +1331,7 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     }
     private void choosePhoto(){
         if(!ready||session==null)return;
-        Intent intent=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
         intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","video/*"});
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
         openDocument(intent,PICK_MEDIA);
@@ -1260,32 +1350,69 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==PICK_MEDIA){
+        if(request==PICK_MEDIA||request==PICK_FILE){
             NativeSession source=documentSession;
             documentSession=null;documentToSave=null;mainHandler.removeCallbacks(documentTimeout);
             pictureInPicture.choosingDocument(false);updatePictureInPicture();
             if(source==null||source!=session||!ready||result!=RESULT_OK||data==null)return;
+            java.util.List<android.net.Uri> uris=new ArrayList<>();
             android.content.ClipData clip=data.getClipData();
-            if(clip!=null){for(int i=0;i<clip.getItemCount();i++)source.sendFile(clip.getItemAt(i).getUri());}
-            else if(data.getData()!=null)source.sendFile(data.getData());
+            if(clip!=null){for(int i=0;i<clip.getItemCount();i++){android.net.Uri uri=clip.getItemAt(i).getUri();if(uri!=null)uris.add(uri);}}
+            else if(data.getData()!=null)uris.add(data.getData());
+            enqueueUploads(uris);
             return;
         }
-        if(request!=PICK_FILE&&request!=SAVE_FILE)return;
+        if(request!=SAVE_FILE)return;
         NativeSession source=documentSession;java.io.File saved=documentToSave;
         documentSession=null;documentToSave=null;mainHandler.removeCallbacks(documentTimeout);
         pictureInPicture.choosingDocument(false);updatePictureInPicture();
         if(source==null||source!=session||!ready||result!=RESULT_OK||data==null||data.getData()==null)return;
-        if(request==PICK_FILE)source.sendFile(data.getData());else if(saved!=null)source.saveFile(saved,data.getData());
+        if(saved!=null)source.saveFile(saved,data.getData());
     }
     @Override public void fileBrowserMessage(byte[] data){
         if(fileBrowser==null && session!=null) fileBrowser=new RemoteFileBrowser(session);
         if(fileBrowser!=null) fileBrowser.handle(data);
     }
-    @Override public void fileTransfer(String name,double progress,boolean sending,java.io.File received){        if(!ready)return;
+    @Override public void fileTransfer(String name,double progress,boolean sending,java.io.File received){
+        if(!ready)return;
         if(received!=null)receivedFile=received;
+        boolean placeholder=name!=null&&name.equals(L10n.tr("正在读取所选文件…"));
+        String status=progress<0?"失败":progress>=1?"已完成":(sending?"上传中":"下载中");
+        if(!placeholder)upsertTransfer(name,progress,status,sending);
+        if(!sending&&!placeholder&&fileBrowser!=null)fileBrowser.updateDownloadLog(name,progress,status);
         String fileStatus=progress<0?L10n.format("{0} 传输失败",name):(sending?L10n.tr("发送 "):L10n.tr("接收 "))+name+(progress>=1?L10n.tr(" · 已完成"):" · "+(int)(progress*100)+"%");
+        quickFileStatusText=placeholder?L10n.tr("正在读取所选文件…"):fileStatus;
         if(controls!=null)controls.fileStatus(fileStatus,receivedFile!=null);
-        if(progress<0||progress>=1)toast(fileStatus);
+        if(quickFilePage!=null)renderQuickFile();
+        if((progress<0||progress>=1)&&!quickFileMode)toast(fileStatus);
+        if(sending&&(progress<0||progress>=1)){
+            uploadBusy=false;
+            mainHandler.post(this::pumpUploads);
+        }
+    }
+    private static final class TransferItem{
+        final String name;double progress;String status;boolean sending;
+        TransferItem(String name){this.name=name;}
+    }
+    private void upsertTransfer(String name,double progress,String status,boolean sending){
+        if(name==null||name.isEmpty())return;
+        TransferItem item=transferHistory.get(name);
+        if(item==null){item=new TransferItem(name);transferHistory.put(name,item);}
+        item.progress=progress;item.status=status;item.sending=sending;
+    }
+    private void enqueueUploads(java.util.List<android.net.Uri> uris){
+        if(uris==null||uris.isEmpty())return;
+        for(android.net.Uri uri:uris)if(uri!=null)uploadQueue.add(uri);
+        pumpUploads();
+    }
+    // One outgoing file at a time: the native session holds a single outgoing
+    // transfer, so multiple picked documents are queued and released on completion.
+    private void pumpUploads(){
+        if(uploadBusy||uploadQueue.isEmpty())return;
+        if(!ready||session==null||session.isViewOnly()){uploadQueue.clear();return;}
+        android.net.Uri uri=uploadQueue.poll();
+        uploadBusy=true;
+        session.sendFile(uri);
     }
     @Override public void controlFeedback(String message){
         toast(message);
@@ -1419,18 +1546,19 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         if(session==null||ready)return;ready=true;if(progressDialog!=null){progressDialog.dismiss();progressDialog=null;}
         try{history.save(serverKey(),connectedRemote,connectedRemote,hostPlatform,rememberPassword,pendingPassword,session.verifiedKey);}catch(Exception error){toast(L10n.tr("密码保存失败，本次连接仍可使用"));}pendingPassword="";
         if(pendingQuickAction!=0){
-            quickFileMode=true;
             final int quick=pendingQuickAction;pendingQuickAction=0;
+            quickFileStatusText="";
+            if(session!=null)session.lockWorkstation();
+            buildQuickFilePage(quick);
             mainHandler.postDelayed(()->{
                 if(!ready)return;
-                if(session!=null)session.lockWorkstation();
-                if(quick==1)chooseFile();else if(quick==2)openFileBrowser();else if(quick==3)choosePhoto();
+                if(quick==1)chooseFile();else if(quick==3)choosePhoto();
             },300);
         } else {
             sessionScreen();
             if (session.isViewOnly()) controls.showViewOnlyNotice();
         }
-        if(!canUsePictureInPicture())prepareBackgroundSession(true);
+        if(!quickFileMode&&!canUsePictureInPicture())prepareBackgroundSession(true);
         if(videoSettings.supported&&videoSettings.requestId==0)updateVideoSettings(videoSettings.selection, 0);
         if(foreground&&preferences.getBoolean("networkConsent",false))remoteVersionCheck.connected();
     }
@@ -1680,6 +1808,7 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     private void releaseKeys() { physicalKeyboard.releaseAll(); }
     private void navigateBack(){if(backAction==null)return;navigatingBack=true;try{backAction.run();}finally{navigatingBack=false;}}
     private void back() {
+        if (quickFileMode || "quickfile".equals(page)) { closeQuickFile(); return; }
         if (session != null && ready) {
             if (controls != null) controls.dismissPanelOnBack();
             return;
@@ -1709,7 +1838,8 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     @Override public void onConfigurationChanged(Configuration config){
         super.onConfigurationChanged(config);
         releaseKeys();
-        if(!page.equals("session"))updateHomeOrientation();
+        if(quickFileMode)enterQuickFilePortrait();
+        else if(!page.equals("session"))updateHomeOrientation();
         else if(!isInPictureInPictureMode())applySessionOrientation();
         sizePasswordDialog();
         if(privacyDialog instanceof PrivacyConsentDialog)((PrivacyConsentDialog)privacyDialog).updateSize();

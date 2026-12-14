@@ -20,6 +20,30 @@ final class RemoteFileBrowser {
     private final Map<Integer, Page> pending = new HashMap<>();
     Status status;
 
+    /** Per-file download progress, mirroring the iOS downloadLog list. */
+    static final class LogItem {
+        final String name;
+        double progress;
+        String status;
+        LogItem(String name, double progress, String status) { this.name = name; this.progress = progress; this.status = status; }
+    }
+    private final List<LogItem> downloadLog = new java.util.ArrayList<>();
+    /** UI change hook; invoked on the UI thread by updateDownloadLog callers. */
+    Runnable logChanged;
+    List<LogItem> downloadLog() { return downloadLog; }
+    void updateDownloadLog(String name, double progress, String status) {
+        if (name == null || name.isEmpty()) return;
+        for (LogItem item : downloadLog) {
+            if (item.name.equals(name)) {
+                item.progress = progress; item.status = status;
+                if (logChanged != null) logChanged.run();
+                return;
+            }
+        }
+        downloadLog.add(new LogItem(name, progress, status));
+        if (logChanged != null) logChanged.run();
+    }
+
     RemoteFileBrowser(NativeSession session) { this.session = session; }
 
     private int allocate() { nextId++; if (nextId <= 0) nextId = 1; return nextId; }

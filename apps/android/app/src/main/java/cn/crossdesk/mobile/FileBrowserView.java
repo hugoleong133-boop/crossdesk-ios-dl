@@ -20,6 +20,7 @@ final class FileBrowserView extends LinearLayout {
     private final Close close;
     private final TextView title;
     private final TextView status;
+    private final LinearLayout history;
     private final LinearLayout list;
     private String path = "@roots";
     private String parent = "";
@@ -47,6 +48,12 @@ final class FileBrowserView extends LinearLayout {
         addView(status);
         browser.status = status::setText;
 
+        // Per-file download progress list (mirrors the iOS downloadLog row).
+        history = new LinearLayout(context);
+        history.setOrientation(VERTICAL);
+        addView(history);
+        browser.logChanged = this::renderDownloadLog;
+
         ScrollView scroll = new ScrollView(context);
         list = new LinearLayout(context);
         list.setOrientation(VERTICAL);
@@ -54,6 +61,31 @@ final class FileBrowserView extends LinearLayout {
         addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         load("D:\\Data");
+    }
+
+    private void renderDownloadLog() {
+        if (history == null) return;
+        history.removeAllViews();
+        java.util.List<RemoteFileBrowser.LogItem> log = browser.downloadLog();
+        if (log.isEmpty()) return;
+        for (RemoteFileBrowser.LogItem item : log) {
+            LinearLayout line = new LinearLayout(getContext());
+            line.setOrientation(HORIZONTAL);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setPadding(0, ui.dp(4), 0, ui.dp(4));
+            TextView name = ui.text(item.name, 13, false);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            line.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView state = ui.text(item.status, 12, true);
+            state.setSingleLine(true);
+            state.setTextColor("失败".equals(item.status) ? MobileUi.RED
+                    : "已完成".equals(item.status) ? MobileUi.GREEN : MobileUi.SECONDARY);
+            LinearLayout.LayoutParams sp = ui.size(-2, -2);
+            sp.leftMargin = ui.dp(8);
+            line.addView(state, sp);
+            history.addView(line);
+        }
     }
 
     private void load(String target) {
