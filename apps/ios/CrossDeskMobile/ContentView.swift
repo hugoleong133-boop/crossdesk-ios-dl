@@ -1534,6 +1534,20 @@ struct QuickFileSessionView: View {
                             ProgressView(value: session.transferProgress)
                                 .frame(maxWidth: 260)
                         }
+                        if !session.fileTransferLog.isEmpty {
+                            VStack(spacing: 6) {
+                                ForEach(Array(session.fileTransferLog.suffix(20))) { item in
+                                    HStack(spacing: 8) {
+                                        Text(item.name).font(.caption).lineLimit(1)
+                                        Spacer(minLength: 4)
+                                        Text(item.status)
+                                            .font(.caption2)
+                                            .foregroundStyle(item.status == "失敗" ? .red : .secondary)
+                                    }
+                                }
+                            }
+                            .padding(.horizontal, 24)
+                        }
                         Button {
                             if session.pendingQuickFileAction == .photo {
                                 showingPhotoPicker = true
@@ -1609,9 +1623,9 @@ struct QuickFileSessionView: View {
     private func importFile(_ url: URL) -> URL? {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        let dest = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension(url.pathExtension)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let dest = folder.appendingPathComponent(url.lastPathComponent.isEmpty ? UUID().uuidString : url.lastPathComponent)
         do {
             try FileManager.default.copyItem(at: url, to: dest)
             return dest
@@ -1626,12 +1640,12 @@ struct QuickFileSessionView: View {
     private func sendPicked(_ items: [PhotosPickerItem]) {
         statusText = "已提交 \(items.count) 個照片/影片，正在上傳…"
         Task {
-            for item in items {
+            for (index, item) in items.enumerated() {
                 guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
                 let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
-                let url = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-                    .appendingPathExtension(ext)
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let url = folder.appendingPathComponent("照片-\(index + 1).\(ext)")
                 do { try data.write(to: url) } catch { continue }
                 await MainActor.run { session.sendFile(url) }
             }

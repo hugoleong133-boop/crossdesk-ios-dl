@@ -571,9 +571,9 @@ struct RemoteSessionView: View {
     private func importFileForSending(_ url: URL) -> URL? {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        let dest = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension(url.pathExtension)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let dest = folder.appendingPathComponent(url.lastPathComponent.isEmpty ? UUID().uuidString : url.lastPathComponent)
         do {
             try FileManager.default.copyItem(at: url, to: dest)
             return dest
@@ -588,12 +588,12 @@ struct RemoteSessionView: View {
     /// Load photo/video picker results and hand them to the existing file sender.
     private func sendPickedPhotos(_ items: [PhotosPickerItem]) {
         Task {
-            for item in items {
+            for (index, item) in items.enumerated() {
                 guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
                 let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
-                let url = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-                    .appendingPathExtension(ext)
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let url = folder.appendingPathComponent("照片-\(index + 1).\(ext)")
                 do { try data.write(to: url) } catch { continue }
                 await MainActor.run { session.sendFile(url) }
             }
@@ -692,17 +692,20 @@ struct RemoteSessionView: View {
                             chooseFile: {
                                 statusMenuVisible = false
                                 keyboardInputVisible = false
-                                showingFileImporter = true
+                                session.pendingQuickFileAction = .send
+                                session.quickFileActive = true
                             },
                             choosePhoto: {
                                 statusMenuVisible = false
                                 keyboardInputVisible = false
-                                showingPhotoPicker = true
+                                session.pendingQuickFileAction = .photo
+                                session.quickFileActive = true
                             },
                             chooseDownload: {
                                 statusMenuVisible = false
                                 keyboardInputVisible = false
-                                showingFileBrowser = true
+                                session.pendingQuickFileAction = .download
+                                session.quickFileActive = true
                             },
                             chooseUnlockSettings: {
                                 statusMenuVisible = false
@@ -2573,6 +2576,9 @@ struct RemoteFileBrowserView: View {
     var body: some View {
         VStack(spacing: 0) {
             headerBar
+            if !browser.downloadLog.isEmpty {
+                downloadHistoryList
+            }
             Divider()
             Group {
                 if stack.isEmpty {

@@ -404,6 +404,13 @@ struct SignalServerConfiguration: Equatable {
 
 enum QuickFileAction { case send, download, photo }
 
+struct FileTransferLogItem: Identifiable {
+    let id = UUID()
+    let name: String
+    var progress: Double
+    var status: String
+}
+
 final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDelegate {
     private let privacyPreferences = PrivacyPreferences()
     @Published private(set) var hasNetworkConsent = PrivacyPreferences().hasNetworkConsent
@@ -533,6 +540,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
     @Published private(set) var supportsTextInput = false
     @Published private(set) var controlStatus = ""
     @Published private(set) var transferStatus = ""
+    @Published private(set) var fileTransferLog: [FileTransferLogItem] = []
     /// Set from the recent-device card to open transfer/download immediately after connect.
     @Published var pendingQuickFileAction: QuickFileAction?
     /// When true the UI shows only the file workspace, never the remote video page.
@@ -1046,6 +1054,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         controlStatus = ""
         transferStatus = ""
         transferProgress = 0
+        fileTransferLog.removeAll()
         receivedFileURL = nil
         fileBrowser.reset()
         unlock.refresh(for: "")
@@ -1653,9 +1662,19 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
 
     func sendFile(_ url: URL) {
         guard hasNetworkConsent, isConnected, !viewOnly else { return }
-        transferStatus = String(format: NSLocalizedString("正在发送 %1$@", comment: ""), String(describing: url.lastPathComponent))
+        transferStatus = "\(NSLocalizedString("正在发送", comment: "")) \(url.lastPathComponent)"
         transferProgress = 0
+        upsertTransferLog(name: url.lastPathComponent, progress: 0, status: "上傳中")
         bridge.sendFile(at: url)
+    }
+
+    private func upsertTransferLog(name: String, progress: Double, status: String) {
+        if let index = fileTransferLog.firstIndex(where: { $0.name == name }) {
+            fileTransferLog[index].progress = progress
+            fileTransferLog[index].status = status
+        } else {
+            fileTransferLog.append(FileTransferLogItem(name: name, progress: progress, status: status))
+        }
     }
 
     /// Enter a controller-sized virtual "super screen" on the controlled computer.
@@ -2124,17 +2143,23 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
                    sending: Bool) {
         guard hasNetworkConsent, isConnected else { return }
         if progress < 0 {
-            transferStatus = String(format: NSLocalizedString("%1$@ 传输失败", comment: ""), String(describing: fileName))
+            transferStatus = "\(fileName) 傳輸失敗"
             transferProgress = 0
+            upsertTransferLog(name: fileName, progress: 0, status: "失敗")
             fileBrowser.transferStatus = transferStatus
             fileBrowser.transferProgress = 0
+            fileBrowser.updateDownloadLog(name: fileName, progress: 0, status: "失敗")
             return
         }
         transferProgress = progress
         let percent = Int((progress * 100).rounded())
-        transferStatus = "\(NSLocalizedString(sending ? "发送" : "接收", comment: "")) \(fileName) · \(percent)%"
+        transferStatus = "\(sending ? "發送" : "接收") \(fileName) · \(percent)%"
+        upsertTransferLog(name: fileName, progress: progress, status: progress >= 1 ? "已完成" : (sending ? "上傳中" : "下載中"))
         fileBrowser.transferStatus = transferStatus
         fileBrowser.transferProgress = progress
+        if !sending {
+            fileBrowser.updateDownloadLog(name: fileName, progress: progress, status: progress >= 1 ? "已完成" : "下載中")
+        }
     }
 
     func rtcBridge(_ bridge: CrossDeskRTCBridge, didReceiveFileAt fileURL: URL) {
@@ -2226,6 +2251,7 @@ final class RemoteFileBrowser: ObservableObject {
 
     @Published var transferStatus = ""
     @Published var transferProgress = 0.0
+    @Published var downloadLog: [FileTransferLogItem] = []
     @Published var receivedFileURL: URL?
 
     private var nextID: UInt32 = 0
@@ -2293,6 +2319,15 @@ final class RemoteFileBrowser: ObservableObject {
         transferStatus = String(format: NSLocalizedString("正在下载 %1$@ 个文件…", comment: ""),
                                 String(describing: paths.count))
         transferProgress = 0.001
+    }
+
+    func updateDownloadLog(name: String, progress: Double, status: String) {
+        if let index = downloadLog.firstIndex(where: { $0.name == name }) {
+            downloadLog[index].progress = progress
+            downloadLog[index].status = status
+        } else {
+            downloadLog.append(FileTransferLogItem(name: name, progress: progress, status: status))
+        }
     }
 
     /// Route every incoming `file_browser` message the bridge forwards.
