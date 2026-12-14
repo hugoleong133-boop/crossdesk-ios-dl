@@ -35,11 +35,11 @@ final class FileBrowserView extends LinearLayout {
 
         LinearLayout header = new LinearLayout(context);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView back = ui.action("返回", MobileUi.BLUE, () -> {
+        TextView back = ui.action("返回", ui.blue, () -> {
             if ("@roots".equals(path)) close.close(); else load(parent);
         });
         header.addView(back);
-        header.addView(ui.action("磁盘", MobileUi.BLUE, () -> load("@roots")));
+        header.addView(ui.action("磁盘", ui.blue, () -> load("@roots")));
         title = ui.text("", 16, true);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         addView(header);
@@ -79,8 +79,8 @@ final class FileBrowserView extends LinearLayout {
             line.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
             TextView state = ui.text(item.status, 12, true);
             state.setSingleLine(true);
-            state.setTextColor("失败".equals(item.status) ? MobileUi.RED
-                    : "已完成".equals(item.status) ? MobileUi.GREEN : MobileUi.SECONDARY);
+            state.setTextColor("失败".equals(item.status) ? ui.red
+                    : "已完成".equals(item.status) ? ui.green : ui.secondary);
             LinearLayout.LayoutParams sp = ui.size(-2, -2);
             sp.leftMargin = ui.dp(8);
             line.addView(state, sp);
@@ -115,7 +115,7 @@ final class FileBrowserView extends LinearLayout {
                 row.setOnClickListener(v -> { if (directory) load(fullPath); });
                 list.addView(row);
                 if (!directory) {
-                    list.addView(ui.action("下载", MobileUi.BLUE,
+                    list.addView(ui.action("下载", ui.blue,
                             () -> browser.download(Collections.singletonList(fullPath))));
                 }
             }
