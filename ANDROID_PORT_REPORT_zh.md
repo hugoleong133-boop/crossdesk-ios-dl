@@ -1,7 +1,7 @@
 # CrossDesk Android · v1.7.10 功能移植简报
 
 目标目录：`D:\Ai\DSH\程序\crossdesk\buildsrc-fresh\apps\android`
-做法：以官方 `v1.7.11-2-20261215` 为基线（`upgrade-v1.7.10` 工作树），把旧功能版 `repo\apps\android`（v1.7.9 基线的已验证功能）作为「我们的改动分支」，对官方 v1.7.9 做三方合并（base=v1.7.9，ours=旧功能版，theirs=v1.7.10），
+做法：以官方 `v1.7.12-20261215` 为基线（`upgrade-v1.7.10` 工作树），把旧功能版 `repo\apps\android`（v1.7.9 基线的已验证功能）作为「我们的改动分支」，对官方 v1.7.9 做三方合并（base=v1.7.9，ours=旧功能版，theirs=v1.7.10），
 逐处人工消解冲突，确保「官方 v1.7.10 全部新改动」与「我们的全部自定义功能」同时保留。只改 `apps/android`，未动 iOS / 桌面；未提交 git、未触发 CI。
 
 ## 一、最终差异（相对官方 v1.7.10）
