@@ -1201,28 +1201,29 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
         if (synthesizedWheel.onTouchEvent(e)) return true;
         int action = e.getActionMasked();
         // Zoomed picture: single-finger drag pans the enlarged view by default.
-        // If the user just tapped a remote item (within 1.2s), the next drag is
-        // treated as a file/pointer drag instead. This restores 1.7.9-style
-        // page movement while keeping file drag available after selecting it.
+        // A long press sets dragging via holdFinger and keeps the old left-button
+        // drag (selection box) path intact, matching the iOS gesture rules.
         if (!gameMode && !session.isViewOnly() && viewport.isZoomed() &&
                 e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
             if (action == MotionEvent.ACTION_DOWN && e.getPointerCount() == 1) {
-                boolean selectedRecently = lastTapTime >= 0 &&
-                        e.getEventTime() - lastTapTime <= 1200;
-                zoomPanArmed = !selectedRecently; zoomPanActive = false;
+                zoomPanArmed = true; zoomPanActive = false;
                 zoomPanLastX = e.getX(); zoomPanLastY = e.getY();
             } else if (action == MotionEvent.ACTION_MOVE && zoomPanArmed && e.getPointerCount() == 1) {
-                float mx = e.getX(), my = e.getY();
-                if (!zoomPanActive && Math.hypot(mx - zoomPanLastX, my - zoomPanLastY) > dragSlop) {
-                    zoomPanActive = true;
-                    if (dragging) { mouseInput.gestureLeft(false); dragging = false; }
-                    mouseStrokeActive = false;
-                }
-                if (zoomPanActive) {
-                    viewport.panBy(mx - zoomPanLastX, my - zoomPanLastY);
-                    applyViewport();
-                    zoomPanLastX = mx; zoomPanLastY = my;
-                    return true;
+                if (dragging) {
+                    zoomPanArmed = false; zoomPanActive = false;
+                } else {
+                    float mx = e.getX(), my = e.getY();
+                    if (!zoomPanActive && Math.hypot(mx - zoomPanLastX, my - zoomPanLastY) > dragSlop) {
+                        zoomPanActive = true;
+                        if (dragging) { mouseInput.gestureLeft(false); dragging = false; }
+                        mouseStrokeActive = false;
+                    }
+                    if (zoomPanActive) {
+                        viewport.panBy(mx - zoomPanLastX, my - zoomPanLastY);
+                        applyViewport();
+                        zoomPanLastX = mx; zoomPanLastY = my;
+                        return true;
+                    }
                 }
             } else if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL || e.getPointerCount() > 1) {
                 zoomPanArmed = false; zoomPanActive = false;
