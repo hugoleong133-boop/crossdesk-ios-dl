@@ -920,7 +920,22 @@ final class RemoteTouchSurface: UIView, UIGestureRecognizerDelegate, UIPencilInt
                     lastTap = nil
                     holdTimer?.invalidate()
                 }
-                if !multiFinger, (fingerMoved || holdingLeft || mouseInput?.hasVirtualButton == true),
+                if !multiFinger, viewportScale > 1.001, controlMode == .absolute,
+                   !holdingLeft, mouseInput?.hasVirtualButton != true {
+                    // Zoomed view: one finger pans the picture in every direction.
+                    // Long-press/holding the left button still drives the pointer
+                    // (file drag), so the existing 3-finger pan remains available.
+                    if fingerMoved, point != lastFingerLocation {
+                        let tip = virtualTipOnSurface
+                        viewportPanActive = true
+                        beginKeyboardGesture(.pan)
+                        let proposed = CGSize(width: viewportOffset.width + (point.x - lastFingerLocation.x),
+                                              height: viewportOffset.height + (point.y - lastFingerLocation.y))
+                        viewportOffset = constrainedViewportOffset(proposed, scale: viewportScale)
+                        publishViewport(keepingTip: tip)
+                        lastFingerLocation = point
+                    }
+                } else if !multiFinger, (fingerMoved || holdingLeft || mouseInput?.hasVirtualButton == true),
                    point != lastFingerLocation {
                     moveFinger(to: point)
                 }
