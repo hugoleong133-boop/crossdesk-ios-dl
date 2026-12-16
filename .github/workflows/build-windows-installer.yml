@@ -61,6 +61,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./apps/desktop/scripts/windows/pkg.ps1 -Version $ver -Arch x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $offline = "apps/desktop/scripts/windows/xuankong-win-x64-$ver-离线版.exe"
+          Copy-Item "apps/desktop/scripts/windows/xuankong-win-x64-$ver.exe" $offline -Force
+          if (-not (Test-Path $offline)) { throw "offline installer copy missing: $offline" }
 
       - name: Upload installer EXE
         uses: actions/upload-artifact@v4
