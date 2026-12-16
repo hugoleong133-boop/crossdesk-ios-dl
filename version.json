@@ -1,8 +1,0 @@
-{
-  "latest_version": "0.0.0",
-  "version": "0.0.0",
-  "releaseDate": "2026-12-15",
-  "patch": 0,
-  "releaseName": "玄控离线版",
-  "releaseNotes": "玄控自有版本清单：不跟随官方 version.json 的版本提示"
-}
