@@ -36,7 +36,9 @@ final class RemoteOrientation {
     }
 
     static void apply(Activity activity, SharedPreferences profile, SharedPreferences global, boolean fullScreenPhone) {
-        int orientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
+        int orientation = fullScreenPhone && enabled(profile, global)
+                ? ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                : ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
         if (fullScreenPhone && !enabled(profile, global)) {
             boolean landscape = lockedLandscape(profile, global);
             if (landscape == isLandscape(activity)) {
