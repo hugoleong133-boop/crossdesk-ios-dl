@@ -72,6 +72,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private RecentConnections history;
     private boolean superScreenActive;
     private RemoteFileBrowser fileBrowser;
+    private RemoteFileList quickRemoteFileList;
     private SecretStore unlockSecrets;
     private int pendingQuickAction;
     private boolean quickFileMode;
@@ -821,7 +822,7 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         pictureInPicture.disconnect();updatePictureInPicture();
         remoteServiceAvailable=false;receivedFile=null;
         quickFileMode=false;quickFileAction=0;uploadBusy=false;uploadQueue.clear();transferHistory.clear();quickFileStatusText="";
-        quickFileStatus=null;quickFileHistory=null;quickFilePage=null;
+        quickFileStatus=null;quickFileHistory=null;quickFilePage=null;quickRemoteFileList=null;
         resetRemoteVersionCheck();
         sessionDefaults = defaultsForDevice(id);
         resetVideoSettings();
@@ -878,10 +879,8 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         bar.addView(heading,new LinearLayout.LayoutParams(0,-1,1));
         bar.addView(new View(this),ui.size(44,44));
         if(action==2){
-            if(fileBrowser==null)fileBrowser=new RemoteFileBrowser(session);
-            FileBrowserView browser=new FileBrowserView(this,ui,fileBrowser,this::closeQuickFile);
-            root.addView(browser,new LinearLayout.LayoutParams(-1,0,1));
-            quickFilePage=browser;quickFileStatus=null;quickFileHistory=null;
+            quickRemoteFileList=new RemoteFileList(ui,root,session,()->{});
+            quickFileStatus=null;quickFileHistory=null;quickFilePage=null;
             return;
         }
         LinearLayout content=column();content.setGravity(Gravity.CENTER_HORIZONTAL);content.setPadding(dp(24),dp(24),dp(24),dp(16));
@@ -1043,7 +1042,7 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         boolean wasQuickFile=quickFileMode;
         quickFileMode=false;quickFileAction=0;uploadBusy=false;
         uploadQueue.clear();transferHistory.clear();quickFileStatusText="";
-        quickFileStatus=null;quickFileHistory=null;quickFilePage=null;
+        quickFileStatus=null;quickFileHistory=null;quickFilePage=null;quickRemoteFileList=null;
         if(wasQuickFile)leaveQuickFileOrientation();
         dismissPrivacyUnlockDialog();
         if (clipboardDialog != null) clipboardDialog.dismiss();
@@ -1608,6 +1607,7 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         return uri!=null&&"content".equals(uri.getScheme())&&!TextUtils.isEmpty(uri.getAuthority());
     }
     @Override public void fileBrowserChanged(JSONObject event) {
+        if (quickRemoteFileList != null) { quickRemoteFileList.receive(event); return; }
         if (ready && controls != null) controls.fileBrowserChanged(event);
     }
     @Override public void filesChanged(String feedback){

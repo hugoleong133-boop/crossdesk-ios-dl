@@ -456,7 +456,7 @@ final class SessionControls extends FrameLayout {
             String[] icons={"keyboard","mouse","mouse","display","sliders","audio","folder","chart","clipboard","eye","gamepad","mouse","monitor_eye","rotate","settings","microphone","lock","display","folder","folder","lock","settings","cursor_lock","invert_wheel","cursor_follow"};
             Runnable[] clicks={()->{closeMenu();toggleKeyboard();},this::toggleMouse,actions::mouse,actions::display,()->openMenu("video"),actions::mute,()->openMenu("files"),()->openMenu("network"),actions::clipboard,actions::togglePrivacy,this::toggleGame,this::toggleNativeTouch,this::toggleViewOnly,
                     () -> { actions.setAutoRotate(!actions.autoRotate()); openMenu("controls"); },
-                    () -> { closeMenu(); gamePad.setEditing(true); }, actions::toggleMicrophone,actions::lockWorkstation,actions::virtualDisplay,actions::sendPhoto,actions::browseFiles,actions::fingerprintUnlock,actions::setUnlockPassword,
+                    () -> { closeMenu(); gamePad.setEditing(true); }, actions::toggleMicrophone,actions::lockWorkstation,actions::virtualDisplay,actions::sendPhoto,()->openMenu("browser"),actions::fingerprintUnlock,actions::setUnlockPassword,
                     () -> {
                         float startAngle = pointerShackle.getRotationY();
                         gameVideo.setFixedMousePointer(!pinned);
