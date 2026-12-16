@@ -18,6 +18,7 @@ jobs:
       XMAKE_MIN_VERSION: "3.1.1"
       XMAKE_GLOBALDIR: D:\xmake_global
       CROSSDESK_VERSION_ARG: "1.7.12-20261215"
+      CROSSDESK_OFFLINE_VERSION: "99.99.99-20991231"
     steps:
       - name: Checkout (submodules)
         uses: actions/checkout@v4
@@ -61,6 +62,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./apps/desktop/scripts/windows/pkg.ps1 -Version $ver -Arch x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Offline build: always-newer app version; official version.json will never say 被控端版本过低. File name carries 离线版.
+          $offlineVer = $env:CROSSDESK_OFFLINE_VERSION
+          xmake f -v -p windows -a x64 -m release --CROSSDESK_VERSION=$offlineVer --CROSSDESK_PORTABLE=false --USE_CUDA=false --AMD_AMF_SDK_DIR="$amf" -y
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          xmake b -vy crossdesk crossdesk_updater crossdesk_service crossdesk_session_helper crossdesk_privacy_cursor_helper crossdesk_privacy_window wgc_plugin crossdesk_unlock
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./apps/desktop/scripts/windows/pkg.ps1 -Version $offlineVer -Arch x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $offlineExe = Join-Path (Get-Location) ("apps/desktop/scripts/windows/xuankong-win-x64-$offlineVer.exe")
+          if (!(Test-Path $offlineExe)) { throw "offline exe not found: $offlineExe" }
+          Move-Item $offlineExe (Join-Path (Get-Location) ("apps/desktop/scripts/windows/xuankong-win-x64-$ver-离线版.exe")) -Force
 
       - name: Upload installer EXE
         uses: actions/upload-artifact@v4
