@@ -45,20 +45,20 @@ final class RemoteShortcuts {
         String os=platform(remote);List<Item> result=new ArrayList<>();
         if(!os.equals("unknown")){
             int primary=os.equals("macos")?91:17;
-            String[] ids={"copy","paste","cut","all","undo","save"},names={"复制","粘贴","剪切","全选","撤销","保存"};int[] keys={67,86,88,65,90,83};
+            String[] ids={"copy","paste","cut","all","undo","save"},names={"複製","粘貼","剪切","全選","撤銷","保存"};int[] keys={67,86,88,65,90,83};
             for(int i=0;i<ids.length;i++)result.add(preset(ids[i],names[i],os,"common",keys[i],primary));
-            if(os.equals("linux")){result.add(preset("term-copy","终端复制",os,"common",67,17,16));result.add(preset("term-paste","终端粘贴",os,"common",86,17,16));}
+            if(os.equals("linux")){result.add(preset("term-copy","終端複製",os,"common",67,17,16));result.add(preset("term-paste","終端粘貼",os,"common",86,17,16));}
         }
         for(int key:new int[]{27,9,13,8,46,36,35,33,34,37,38,39,40,112,113,114,115,116,117,118,119,120,121,122,123})
             result.add(preset(key==27?"esc":key==9?"tab":"key-"+key,keyName(key,os),os,"keys",key));
         if(os.equals("windows")){
-            result.add(preset("switch","切换窗口",os,"system",9,18));result.add(preset("desktop","显示桌面",os,"system",68,91));result.add(preset("task","任务管理器",os,"system",27,17,16));
-            result.add(new Item("sas","安全选项",os,"system",46,new int[]{17,18},true,false));
+            result.add(preset("switch","切換窗口",os,"system",9,18));result.add(preset("desktop","顯示桌面",os,"system",68,91));result.add(preset("task","任務管理器",os,"system",27,17,16));
+            result.add(new Item("sas","安全選項",os,"system",46,new int[]{17,18},true,false));
         }else if(os.equals("macos")){
-            result.add(preset("switch","切换应用",os,"system",9,91));result.add(preset("search","聚焦搜索",os,"system",32,91));result.add(preset("forcequit","强制退出面板",os,"system",27,18,91));
+            result.add(preset("switch","切換應用",os,"system",9,91));result.add(preset("search","聚焦搜索",os,"system",32,91));result.add(preset("forcequit","強制退出面板",os,"system",27,18,91));
         }else if(os.equals("linux")&&!desktop().isEmpty()){
-            result.add(preset("switch",desktop().equals("gnome")?"切换应用":"切换窗口",os,"system",9,desktop().equals("gnome")?91:18));result.add(preset("run","运行窗口",os,"system",113,18));
-            result.add(desktop().equals("gnome")?preset("apps","应用列表",os,"system",65,91):preset("window-menu","窗口菜单",os,"system",114,18));
+            result.add(preset("switch",desktop().equals("gnome")?"切換應用":"切換窗口",os,"system",9,desktop().equals("gnome")?91:18));result.add(preset("run","運行窗口",os,"system",113,18));
+            result.add(desktop().equals("gnome")?preset("apps","應用列表",os,"system",65,91):preset("window-menu","窗口菜單",os,"system",114,18));
         }
         for(Item item:custom())if(item.platform.equals(os))result.add(item);
         return result;

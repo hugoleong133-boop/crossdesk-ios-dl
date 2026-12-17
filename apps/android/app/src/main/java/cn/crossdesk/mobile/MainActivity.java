@@ -40,6 +40,7 @@ import cn.crossdesk.mobile.VirtualMousePreference.Mode;
 import static cn.crossdesk.mobile.MobileUi.DANGER_FILL;
 
 public final class MainActivity extends Activity implements NativeSession.Listener {
+    @Override protected void attachBaseContext(Context base) { super.attachBaseContext(L10n.localized(base)); }
     private MobileUi ui;
     private PageHost pageHost;
     private AboutPages aboutPages;
@@ -636,24 +637,24 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     }
     private void showRecentActions(String server, JSONObject item) {
         String id = item.optString("id");
-        List<String> actions = new ArrayList<>(Arrays.asList("仅观看", "修改名称", "修改分组", "修改连接密码"));
-        if (RecentConnections.supportsWindowsUnlock(item)) actions.add("修改锁屏密码");
-        actions.add("删除记录");
-        actions.add("传送档案");
-        actions.add("从电脑下载");
-        actions.add("发送照片&视频");
+        List<String> actions = new ArrayList<>(Arrays.asList("僅觀看", "修改名稱", "修改分組", "修改連接密碼"));
+        if (RecentConnections.supportsWindowsUnlock(item)) actions.add("修改鎖屏密碼");
+        actions.add("刪除記錄");
+        actions.add("傳送檔案");
+        actions.add("從電腦下載");
+        actions.add("發送照片&視頻");
         String[] labels = actions.stream().map(L10n::tr).toArray(String[]::new);
         new AlertDialog.Builder(this).setTitle(RecentConnections.displayName(item)).setItems(labels, (dialog, index) -> {
             switch (actions.get(index)) {
-                case "仅观看": promptConnection(id, true); break;
-                case "修改名称": editRecentDevice(server, item, false); break;
-                case "修改分组": editRecentDevice(server, item, true); break;
-                case "修改连接密码": editRecentPassword(server, item, false); break;
-                case "修改锁屏密码": editRecentPassword(server, item, true); break;
-                case "删除记录": history.delete(server, id); home(""); break;
-                case "传送档案": pendingQuickAction=1; promptConnection(id, false); break;
-                case "从电脑下载": pendingQuickAction=2; promptConnection(id, false); break;
-                case "发送照片&视频": pendingQuickAction=3; promptConnection(id, false); break;
+                case "僅觀看": promptConnection(id, true); break;
+                case "修改名稱": editRecentDevice(server, item, false); break;
+                case "修改分組": editRecentDevice(server, item, true); break;
+                case "修改連接密碼": editRecentPassword(server, item, false); break;
+                case "修改鎖屏密碼": editRecentPassword(server, item, true); break;
+                case "刪除記錄": history.delete(server, id); home(""); break;
+                case "傳送檔案": pendingQuickAction=1; promptConnection(id, false); break;
+                case "從電腦下載": pendingQuickAction=2; promptConnection(id, false); break;
+                case "發送照片&視頻": pendingQuickAction=3; promptConnection(id, false); break;
             }
         }).show();
     }
@@ -915,7 +916,7 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
             TextView fileName=text(item.name,14,false);fileName.setSingleLine(true);fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             line.addView(fileName,new LinearLayout.LayoutParams(0,-2,1));
             TextView state=text(item.status,12,true);state.setSingleLine(true);
-            state.setTextColor("失败".equals(item.status)?ui.red:("已完成".equals(item.status)?ui.green:ui.secondary));
+            state.setTextColor("失敗".equals(item.status)?ui.red:("已完成".equals(item.status)?ui.green:ui.secondary));
             LinearLayout.LayoutParams sp=ui.size(-2,-2);sp.leftMargin=dp(8);line.addView(state,sp);
             quickFileHistory.addView(line);ui.divider(quickFileHistory);
         }
@@ -1503,26 +1504,26 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
     private void sendText(String value){sendTextEdit(0,value);}
     private void setUnlockPassword(){
         try {
-            EditText input=field("Windows 登录密码",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-            new AlertDialog.Builder(this).setTitle("设置指纹解锁密码").setView(input)
+            EditText input=field("Windows 登錄密碼",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            new AlertDialog.Builder(this).setTitle("設置指紋解鎖密碼").setView(input)
                     .setPositiveButton("保存",(d,w)->{
                         try{
                             if(unlockSecrets==null) unlockSecrets=new SecretStore(MainActivity.this);
                             unlockSecrets.put("windowsUnlock.v1",input.getText().toString());toast("已保存");
-                        }catch(Throwable e){toast("保存失败");}
+                        }catch(Throwable e){toast("保存失敗");}
                     }).setNegativeButton("取消",null).show();
-        } catch (Throwable e) { toast("打开设置失败：" + e); }
+        } catch (Throwable e) { toast("打開設置失敗：" + e); }
     }
     private void fingerprintUnlock(){
         try {
             String pwd;
             try{pwd=unlockSecrets==null?"":unlockSecrets.get("windowsUnlock.v1");}catch(Throwable e){pwd="";}
-            if(pwd==null||pwd.isEmpty()){toast("请先设置解锁密码");setUnlockPassword();return;}
+            if(pwd==null||pwd.isEmpty()){toast("請先設置解鎖密碼");setUnlockPassword();return;}
             final String password=pwd;
-            FingerprintUnlock.authenticate(this,"指纹解锁电脑",
-                    ()->runOnUiThread(()->{sendText(password);sendKeyChord(0x0D);toast("已发送密码");}),
+            FingerprintUnlock.authenticate(this,"指紋解鎖電腦",
+                    ()->runOnUiThread(()->{sendText(password);sendKeyChord(0x0D);toast("已發送密碼");}),
                     reason->runOnUiThread(()->toast(reason)));
-        } catch (Throwable e) { toast("指纹解锁不可用：" + e); }
+        } catch (Throwable e) { toast("指紋解鎖不可用：" + e); }
     }
     private boolean sendTextEdit(int count,String value){
         if(session==null)return false;
@@ -1624,7 +1625,7 @@ View spacer=new View(this);toolbar.addView(spacer,ui.size(12,1));
         if(!ready)return;
         if(received!=null)receivedFile=received;
         boolean placeholder=name!=null&&name.equals(L10n.tr("正在读取所选文件…"));
-        String status=progress<0?"失败":progress>=1?"已完成":(sending?"上传中":"下载中");
+        String status=progress<0?"失敗":progress>=1?"已完成":(sending?"上傳中":"下載中");
         if(!placeholder)upsertTransfer(name,progress,status,sending);
         if(!sending&&!placeholder&&fileBrowser!=null)fileBrowser.updateDownloadLog(name,progress,status);
         String fileStatus=progress<0?L10n.format("{0} 传输失败",name):(sending?L10n.tr("发送 "):L10n.tr("接收 "))+name+(progress>=1?L10n.tr(" · 已完成"):" · "+(int)(progress*100)+"%");

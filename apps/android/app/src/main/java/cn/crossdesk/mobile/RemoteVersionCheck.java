@@ -11,7 +11,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** One check per desktop session. State and completion callbacks run on main. */
 final class RemoteVersionCheck {
-    static final String NOTICE = "被控端版本过低，请升级到最新版本。";
+    static final String NOTICE = "被控端版本過低，請升級到最新版本。";
     static final String RELEASE_URL = "https://version.crossdesk.cn/version.json";
     interface Cancellation { void cancel(); }
     interface Fetcher { Cancellation fetch(Consumer<byte[]> completion); }

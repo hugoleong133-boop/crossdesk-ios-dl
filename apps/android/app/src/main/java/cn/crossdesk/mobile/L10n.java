@@ -1,12 +1,19 @@
 package cn.crossdesk.mobile;
 
 import android.content.Context;
+import android.content.res.Configuration;
+import android.os.LocaleList;
 import java.util.Locale;
 
 /** Native resource lookup; never translates remote content, file names or protocol data. */
 final class L10n {
     private static volatile Context application;
     static void initialize(Context context) { application = context.getApplicationContext(); }
+    static Context localized(Context base) {
+        Configuration config = new Configuration(base.getResources().getConfiguration());
+        config.setLocales(new LocaleList(Locale.forLanguageTag("zh-Hant")));
+        return base.createConfigurationContext(config);
+    }
     static String tr(String key) {
         Context context = application;
         Integer id = LocalizationKeys.IDS.get(key);

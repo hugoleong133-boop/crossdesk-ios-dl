@@ -406,11 +406,11 @@ final class SessionControls extends FrameLayout {
                     () -> openMenu(browser ? "files" : "controls")), ui.size(28, 32));
         }
         String label = switch (page) {
-            case "controls" -> "●  已连接";
-            case "video" -> "画面设置";
-            case "browser" -> "远端文件";
-            case "files" -> "文件传输";
-            default -> "网络状态";
+            case "controls" -> "●  已連接";
+            case "video" -> "畫面設置";
+            case "browser" -> "遠端文件";
+            case "files" -> "文件傳輸";
+            default -> "網絡狀態";
         };
         boolean filePage = page.equals("files") || page.equals("browser");
         TextView title = ui.text(L10n.tr(label), filePage ? 17 : 14, true);

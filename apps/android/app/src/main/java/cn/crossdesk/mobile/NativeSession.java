@@ -536,7 +536,7 @@ final class NativeSession implements AutoCloseable {
                                 L10n.tr("远端密码错误"), L10n.tr("找不到该设备 ID"), L10n.tr("远端当前不可用"), L10n.tr("无法通过代理取得中继地址")};
                         if (remoteUnresponsive && status == 8) fail(L10n.tr("对端未响应，请确认设备在线后重试。"));
                         else if (direct && status == 4) {
-                            String[] lines = (detail.isEmpty() ? "IP 直连失败，请检查电脑的直连地址和网络。" : detail).split("\n");
+                            String[] lines = (detail.isEmpty() ? "IP 直連失敗，請檢查電腦的直連地址和網絡。" : detail).split("\n");
                             for (int i = 0; i < lines.length; i++) lines[i] = L10n.tr(lines[i]);
                             fail(String.join("\n", lines));
                         }

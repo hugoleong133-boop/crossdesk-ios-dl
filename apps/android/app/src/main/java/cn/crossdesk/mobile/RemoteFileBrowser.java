@@ -81,9 +81,9 @@ final class RemoteFileBrowser {
             m.put("transfer_id", UUID.randomUUID().toString());
             m.put("file_results", true);
             session.fileBrowserRequest(m.toString().getBytes(StandardCharsets.UTF_8));
-            if (status != null) status.update("正在下载 " + paths.size() + " 个文件…");
+            if (status != null) status.update("正在下載 " + paths.size() + " 個文件…");
         } catch (JSONException e) {
-            if (status != null) status.update("下载请求失败");
+            if (status != null) status.update("下載請求失敗");
         }
     }
 
@@ -106,9 +106,9 @@ final class RemoteFileBrowser {
                 reply(o.optInt("id", 0));
             } else if ("notice".equals(op)) {
                 if ("queued".equals(o.optString("message", ""))) {
-                    if (status != null) status.update("已加入下载队列");
+                    if (status != null) status.update("已加入下載隊列");
                 } else if (!o.optBoolean("ok", true)) {
-                    if (status != null) status.update("下载失败");
+                    if (status != null) status.update("下載失敗");
                 }
             }
         } catch (JSONException ignored) {
@@ -136,13 +136,13 @@ final class RemoteFileBrowser {
     }
 
     static String displayName(String path) {
-        if (path == null || "@roots".equals(path)) return "选择要下载的文件";
+        if (path == null || "@roots".equals(path)) return "選擇要下載的文件";
         String trimmed = (path.endsWith("\\") || path.endsWith("/")) ? path.substring(0, path.length() - 1) : path;
         if (trimmed.length() == 2 && trimmed.endsWith(":")) {
             String letter = trimmed.substring(0, 1).toUpperCase();
             if ("C".equals(letter)) return "OS (C:)";
             if ("D".equals(letter)) return "DATA (D:)";
-            return "磁盘 (" + letter + ":)";
+            return "磁盤 (" + letter + ":)";
         }
         String[] parts = trimmed.split("[\\\\/]");
         return parts.length > 0 ? parts[parts.length - 1] : path;

@@ -39,7 +39,7 @@ final class FileBrowserView extends LinearLayout {
             if ("@roots".equals(path)) close.close(); else load(parent);
         });
         header.addView(back);
-        header.addView(ui.action("磁盘", ui.blue, () -> load("@roots")));
+        header.addView(ui.action("磁盤", ui.blue, () -> load("@roots")));
         title = ui.text("", 16, true);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         addView(header);
@@ -79,7 +79,7 @@ final class FileBrowserView extends LinearLayout {
             line.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
             TextView state = ui.text(item.status, 12, true);
             state.setSingleLine(true);
-            state.setTextColor("失败".equals(item.status) ? ui.red
+            state.setTextColor("失敗".equals(item.status) ? ui.red
                     : "已完成".equals(item.status) ? ui.green : ui.secondary);
             LinearLayout.LayoutParams sp = ui.size(-2, -2);
             sp.leftMargin = ui.dp(8);
@@ -89,12 +89,12 @@ final class FileBrowserView extends LinearLayout {
     }
 
     private void load(String target) {
-        status.setText("读取中…");
+        status.setText("讀取中…");
         browser.listPage(target, "", (entries, next, par, resolved, error) -> {
             if (error != null) {
                 if (target.contains("\\") && !target.contains("/")) { load(target.replace("\\", "/")); return; }
                 if (!"@roots".equals(target)) { load("@roots"); return; }
-                status.setText("读取失败：" + error); return;
+                status.setText("讀取失敗：" + error); return;
             }
             path = (resolved == null || resolved.isEmpty()) ? target : resolved;
             parent = par;
@@ -115,11 +115,11 @@ final class FileBrowserView extends LinearLayout {
                 row.setOnClickListener(v -> { if (directory) load(fullPath); });
                 list.addView(row);
                 if (!directory) {
-                    list.addView(ui.action("下载", ui.blue,
+                    list.addView(ui.action("下載", ui.blue,
                             () -> browser.download(Collections.singletonList(fullPath))));
                 }
             }
-            if (entries.length() == 0) list.addView(ui.text("空目录", 13, false));
+            if (entries.length() == 0) list.addView(ui.text("空目錄", 13, false));
         });
     }
 

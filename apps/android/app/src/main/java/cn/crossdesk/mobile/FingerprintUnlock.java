@@ -16,7 +16,7 @@ final class FingerprintUnlock {
     private FingerprintUnlock() { }
 
     static void authenticate(Activity activity, String title, Success success, Failure failure) {
-        if (Build.VERSION.SDK_INT < 28) { failure.run("系统不支持指纹接口"); return; }
+        if (Build.VERSION.SDK_INT < 28) { failure.run("系統不支持指紋接口"); return; }
         Executor executor = activity.getMainExecutor();
         BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
                 .setTitle(title)
@@ -31,7 +31,7 @@ final class FingerprintUnlock {
                         success.run();
                     }
                     @Override public void onAuthenticationError(int code, CharSequence message) {
-                        failure.run(message == null ? "指纹验证失败" : message.toString());
+                        failure.run(message == null ? "指紋驗證失敗" : message.toString());
                     }
                 });
     }

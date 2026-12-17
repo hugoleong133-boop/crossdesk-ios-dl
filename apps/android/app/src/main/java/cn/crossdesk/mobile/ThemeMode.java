@@ -8,7 +8,7 @@ import android.os.Build;
 
 final class ThemeMode {
     enum Choice {
-        SYSTEM("system", "跟随系统主题"), LIGHT("light", "亮色"), DARK("dark", "暗色");
+        SYSTEM("system", "跟隨系統主題"), LIGHT("light", "亮色"), DARK("dark", "暗色");
 
         final String value, label;
         Choice(String value, String label) { this.value = value; this.label = label; }
