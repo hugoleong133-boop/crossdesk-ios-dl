@@ -25,7 +25,18 @@ android {
     sourceSets.main.assets.srcDirs += [layout.buildDirectory.dir('generated/notices')]
     sourceSets.androidTest.java.srcDirs = ['../test/android/java']
     sourceSets.androidTest.assets.srcDirs = ['../test/android/assets']
-    buildTypes.release { minifyEnabled = false }
+    signingConfigs {
+        debug {
+            storeFile rootProject.file('keystore/xuankong-debug.jks')
+            storePassword 'xuankong123456'
+            keyAlias 'xuankong'
+            keyPassword 'xuankong123456'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.debug }
+        release { minifyEnabled = false }
+    }
     packaging.jniLibs.useLegacyPackaging = false
 }
 
