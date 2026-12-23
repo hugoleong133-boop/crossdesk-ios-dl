@@ -1336,7 +1336,7 @@ MiniRtcParams MakeParams(const RTCState &state, const std::string &user_id,
               completedURL:path.empty() ? nil : [NSURL fileURLWithFileSystemRepresentation:path.c_str()
                                                                                isDirectory:NO relativeToURL:nil]
                 generation:generation];
-      }, crossdesk::file_transfer::Options{false, false, 4});
+      }, crossdesk::file_transfer::Options{false, false, 4, true});
   _state->files->SetDirectory(directory.fileSystemRepresentation);
   _state->browser = std::make_unique<crossdesk::mobile_controller::MobileFileBrowser>(
       *_state->files,

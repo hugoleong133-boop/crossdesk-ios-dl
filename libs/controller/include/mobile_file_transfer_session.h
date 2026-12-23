@@ -17,7 +17,7 @@ class FileTransferSession : public file_transfer::Session {
  public:
   template <typename Callback = Progress>
   FileTransferSession(Send send, Callback progress)
-      : Session(std::move(send), std::move(progress), {true, true, 4}) {}
+      : Session(std::move(send), std::move(progress), {true, true, 4, true}) {}
 };
 
 }  // namespace crossdesk::mobile_controller

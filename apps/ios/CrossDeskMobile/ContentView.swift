@@ -1697,8 +1697,7 @@ struct QuickFileSessionView: View {
                 if session.pendingQuickFileAction == .download {
                     RemoteFileBrowserView(browser: session.fileBrowser)
                 } else {
-                    VStack(spacing: 18) {
-                        Spacer()
+                    VStack(spacing: 12) {
                         Image(systemName: session.transferProgress > 0 && session.transferProgress < 1
                               ? "arrow.up.circle.fill" : "doc.badge.plus")
                             .font(.system(size: 46))
@@ -1712,18 +1711,24 @@ struct QuickFileSessionView: View {
                                 .frame(maxWidth: 260)
                         }
                         if !session.fileTransferLog.isEmpty {
-                            VStack(spacing: 6) {
-                                ForEach(Array(session.fileTransferLog.suffix(100))) { item in
-                                    HStack(spacing: 8) {
-                                        Text(item.name).font(.caption).lineLimit(1)
-                                        Spacer(minLength: 4)
-                                        Text(item.status)
-                                            .font(.caption2)
-                                            .foregroundStyle(item.status == "失敗" ? .red : .secondary)
+                            ScrollView(.vertical) {
+                                VStack(spacing: 6) {
+                                    ForEach(Array(session.fileTransferLog.suffix(100))) { item in
+                                        HStack(spacing: 8) {
+                                            Text(item.name).font(.caption).lineLimit(1)
+                                            Spacer(minLength: 4)
+                                            Text(item.status)
+                                                .font(.caption2)
+                                                .foregroundStyle(item.status == "失敗" ? .red : .secondary)
+                                        }
                                     }
                                 }
+                                .frame(maxWidth: .infinity)
                             }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .padding(.horizontal, 24)
+                        } else {
+                            Spacer(minLength: 0)
                         }
                         Button {
                             if session.pendingQuickFileAction == .photo {
@@ -1741,8 +1746,8 @@ struct QuickFileSessionView: View {
                         Text("選取後會顯示已提交的檔案與上傳進度。")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                        Spacer()
                     }
+                    .padding(.vertical, 12)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

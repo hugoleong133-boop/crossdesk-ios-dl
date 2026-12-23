@@ -152,6 +152,7 @@ struct MobileFileBrowser::State {
     bool accepted = false;
     std::map<uint32_t, std::string> batch;
     const bool ours = copy && request.value("transfer_id", Json{}) == transfer;
+    if (!ours) return;
     if (ours) {
       try {
         const auto& items = request.at("items");
@@ -167,7 +168,6 @@ struct MobileFileBrowser::State {
       } catch (const std::exception&) { accepted = false; }
     }
     const bool sent = SendFrame({{"op", "reply"}, {"id", id}, {"ok", accepted}});
-    if (!ours) return;
     if (accepted && !sent)
       for (const auto& [wire, _] : batch) files.FailDownload(transfer, wire);
     if (!accepted || !sent) FinishCopy(false);
