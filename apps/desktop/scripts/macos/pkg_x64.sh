@@ -264,3 +264,13 @@ rm -rf build_pkg_temp build_pkg_scripts build_pkg_resources "${APP_BUNDLE}"
 
 echo "PKG package created successfully."
 echo "installer ${PKG_NAME}"
+
+echo "creating dmg..."
+rm -rf CrossDesk_dmg_temp
+mkdir -p CrossDesk_dmg_temp
+cp "${PKG_NAME}" CrossDesk_dmg_temp/
+ln -sfn /Applications CrossDesk_dmg_temp/Applications
+hdiutil create -volname "Install ${DISPLAY_NAME}" -srcfolder CrossDesk_dmg_temp -ov -format UDZO "${DMG_NAME}"
+hdiutil verify "${DMG_NAME}"
+rm -rf CrossDesk_dmg_temp
+echo "DMG package created: ${DMG_NAME}"
