@@ -6,9 +6,12 @@ on:
 jobs:
   build-macos-x64:
     runs-on: macos-15-intel
-    timeout-minutes: 90
+    timeout-minutes: 240
     env:
       CROSSDESK_VERSION_ARG: "1.7.12-20261215"
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
+      CFLAGS: "-mmacosx-version-min=14.0"
+      CXXFLAGS: "-mmacosx-version-min=14.0"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,8 +21,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.xmake
-          key: macos-x64-xmake-${{ hashFiles('xmake.lua', 'apps/desktop/xmake/**') }}
-          restore-keys: macos-x64-xmake-
+          key: macos-x64-xmake-deploy14-${{ hashFiles('xmake.lua', 'apps/desktop/xmake/**') }}
+          restore-keys: macos-x64-xmake-deploy14-
 
       - name: Install xmake
         run: |
@@ -35,6 +38,9 @@ jobs:
           path: build
           key: macos-${{ runner.arch }}-build-${{ hashFiles('xmake.lua', 'apps/**', 'libs/**') }}
           restore-keys: macos-${{ runner.arch }}-build-
+
+      - name: Clear old macOS 15 xmake packages
+        run: rm -rf ~/.xmake/packages
 
       - name: Configure and build (macOS x86_64)
         run: |
