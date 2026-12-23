@@ -7,16 +7,15 @@ trap 'rm -rf "$WORK"' EXIT
 
 if [[ "$TARGET" == *.dmg ]]; then
   hdiutil attach "$TARGET" -nobrowse -readonly -mountpoint "$WORK/mnt" >/dev/null
-  PKG="$(find "$WORK/mnt" -maxdepth 1 -name '*.pkg' | head -1)"
-  [[ -n "$PKG" ]] || { echo "no pkg inside dmg"; exit 1; }
-  pkgutil --expand-full "$PKG" "$WORK/expanded"
+  APP="$(find "$WORK/mnt" -maxdepth 2 -name '*.app' | head -1)"
+  [[ -n "$APP" ]] || { echo "no .app in dmg"; exit 1; }
   hdiutil detach "$WORK/mnt" >/dev/null
 else
   pkgutil --expand-full "$TARGET" "$WORK/expanded"
+  APP="$(find "$WORK/expanded" -name '*.app' -maxdepth 6 | head -1)"
 fi
+[[ -n "$APP" ]] || { echo "no .app in package"; exit 1; }
 
-APP="$(find "$WORK/expanded" -name '*.app' -maxdepth 6 | head -1)"
-[[ -n "$APP" ]] || { echo "no .app in pkg"; exit 1; }
 
 BIN="$(find "$APP/Contents/MacOS" -maxdepth 1 -type f | head -1)"
 echo "app=$APP"
