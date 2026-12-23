@@ -1,0 +1,29 @@
+﻿name: probe-macos-libcxx
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    steps:
+      - name: Probe libc++ init-primary-exception availability
+        run: |
+          set -euo pipefail
+          xcrun clang++ --version | head -2
+          echo "SDK=$(xcrun --show-sdk-path)"
+          echo | xcrun clang++ -target x86_64-apple-macos14.0 -x c++ -dM -E - | grep -E 'MAC_OS_X_VERSION_MIN_REQUIRED|ENVIRONMENT_MAC_OS' || true
+          cat > /tmp/t.cpp <<'EOF'
+          #include <exception>
+          int main(){ auto p = std::make_exception_ptr(42); return p ? 0 : 1; }
+          EOF
+          xcrun clang++ -target x86_64-apple-macos14.0 /tmp/t.cpp -o /tmp/t
+          echo "--- undefined after plain build:"; nm -u /tmp/t | grep -E 'cxa_init|cxa_alloc' || true
+          SDK=$(xcrun --show-sdk-path)
+          grep -rl _LIBCPP_AVAILABILITY_HAS_INIT_PRIMARY_EXCEPTION "$SDK/usr/include/c++/v1" | head -10 || true
+          grep -n '_LIBCPP_AVAILABILITY_HAS_INIT_PRIMARY_EXCEPTION' "$SDK/usr/include/c++/v1/__exception/exception_ptr.h" | head -10 || true
+          for f in $(grep -rl _LIBCPP_AVAILABILITY_HAS_INIT_PRIMARY_EXCEPTION "$SDK/usr/include/c++/v1"); do
+            case "$f" in *availability*) continue;; esac
+            sudo perl -pi -e 's/_LIBCPP_AVAILABILITY_HAS_INIT_PRIMARY_EXCEPTION/0/g' "$f"
+            echo "patched $f"
+          done
+          xcrun clang++ -target x86_64-apple-macos14.0 /tmp/t.cpp -o /tmp/t2
+          echo "--- undefined after patched build:"; nm -u /tmp/t2 | grep -E 'cxa_init|cxa_alloc' || true
+          /tmp/t2; echo "ran exit=$?"
