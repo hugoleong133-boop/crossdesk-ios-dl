@@ -154,7 +154,7 @@ struct MacTrayImpl {
       return;
     }
 
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"CrossDesk"];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"玄控"];
     menu.appearance = NSApp.appearance;
 
     NSString *show_main_window_title =

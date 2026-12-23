@@ -481,11 +481,6 @@ LangString RepairHint ${LANG_TURKISH} "Başlat menüsünden “$(RepairShortcut)
 LangString RepairHint ${LANG_HEBREW} "פתחו את ״$(RepairShortcut)״ מתפריט התחל ואשרו את בקשת הרשאות מנהל המערכת. אפשר גם ללחוץ פעמיים על הקובץ הבא."
 
 !macro RemoveRepairShortcuts
-    Delete "$SMPROGRAMS\玄控 Hizmetini Onar.lnk"
-    Delete "$SMPROGRAMS\玄控 サービスの修復.lnk"
-    Delete "$SMPROGRAMS\玄控 服务修复.lnk"
-    Delete "$SMPROGRAMS\玄控 서비스 복구.lnk"
-    Delete "$SMPROGRAMS\玄控-Dienst reparieren.lnk"
     Delete "$SMPROGRAMS\Repair 玄控 Service.lnk"
     Delete "$SMPROGRAMS\Reparar el servicio de 玄控.lnk"
     Delete "$SMPROGRAMS\Reparar o serviço do 玄控.lnk"
@@ -493,4 +488,9 @@ LangString RepairHint ${LANG_HEBREW} "פתחו את ״$(RepairShortcut)״ מתפ
     Delete "$SMPROGRAMS\Восстановление службы 玄控.lnk"
     Delete "$SMPROGRAMS\תיקון שירות 玄控.lnk"
     Delete "$SMPROGRAMS\修復 玄控 服務.lnk"
+    Delete "$SMPROGRAMS\玄控 Hizmetini Onar.lnk"
+    Delete "$SMPROGRAMS\玄控 サービスの修復.lnk"
+    Delete "$SMPROGRAMS\玄控 服务修复.lnk"
+    Delete "$SMPROGRAMS\玄控 서비스 복구.lnk"
+    Delete "$SMPROGRAMS\玄控-Dienst reparieren.lnk"
 !macroend

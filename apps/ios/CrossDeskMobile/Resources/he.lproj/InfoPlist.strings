@@ -1,2 +1,2 @@
-"NSLocalNetworkUsageDescription" = "CrossDesk משתמש ברשת המקומית כדי לאתר מכשירים וליצור חיבורי P2P ישירים לשליטה מרחוק.";
-"NSMicrophoneUsageDescription" = "כשהשיתוף מופעל, CrossDesk מעביר את השמע מהמיקרופון של המכשיר הזה למחשב המחובר.";
+"NSLocalNetworkUsageDescription" = "玄控 משתמש ברשת המקומית כדי לאתר מכשירים וליצור חיבורי P2P ישירים לשליטה מרחוק.";
+"NSMicrophoneUsageDescription" = "כשהשיתוף מופעל, 玄控 מעביר את השמע מהמיקרופון של המכשיר הזה למחשב המחובר.";
