@@ -3617,6 +3617,21 @@ void GuiApplication::BindStreamCallbacks(StreamView& view) {
     }
   });
   stream->on_toggle_privacy([&view] { view.SendPrivacy(StreamView::PrivacyAction::Toggle); });
+  stream->on_toggle_merged_screen([&view](bool enabled) {
+    auto& props = view.session;
+    if (!props->peer_ || props->closing_ || props->view_only_ ||
+        props->connection_status_.load() != MiniRtcConnectionConnected) {
+      view.window->set_merged_screen_active(!enabled);
+      return;
+    }
+    RemoteAction action{};
+    action.type = ControlType::virtual_display;
+    action.vd = {enabled, 0, 0};
+    const auto message = action.to_json();
+    if (MiniRtcSendReliableDataFrame(props->peer_, message.data(), message.size(),
+                                     props->control_data_label_.c_str()) != 0)
+      view.window->set_merged_screen_active(!enabled);
+  });
   stream->on_lock_privacy([&view] { view.SendPrivacy(StreamView::PrivacyAction::Relock); });
   stream->on_dismiss_privacy_unlock([&view] {
     std::lock_guard lock(view.session->privacy_status_mutex_);

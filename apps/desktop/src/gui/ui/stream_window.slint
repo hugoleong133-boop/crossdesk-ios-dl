@@ -45,6 +45,7 @@ export global StreamStrings {
     in-out property <string> global-keyboard-hook: "Forward system shortcuts";
     in-out property <string> remote-resolution: "Resolution";
     in-out property <string> video-settings-unavailable: "The remote device does not support live video settings";
+    in-out property <string> merged-screen: "合并屏";
     in-out property <string> video-quality: "Video quality";
     in-out property <string> frame-rate: "Capture frame rate";
     in-out property <string> adaptation-policy: "Video preference";
@@ -1095,6 +1096,7 @@ export component StreamWindow inherits Window {
     callback toggle-game-mode;
     callback capture-game-mouse(length, length);
     in property <bool> view-only;
+    in-out property <bool> merged-screen-active: false;
     in property <bool> session-connected;
     changed session-connected => {
         view-only-notice-timer.running = root.session-connected && root.view-only;
@@ -1299,6 +1301,7 @@ export component StreamWindow inherits Window {
     callback send-shortcut(string);
     callback toggle-mouse-control;
     callback toggle-privacy;
+    callback toggle-merged-screen(bool);
     callback toggle-audio;
     in property <bool> clipboard-globally-enabled: true;
     in property <bool> clipboard-enabled: true;
@@ -1401,6 +1404,7 @@ export component StreamWindow inherits Window {
         + 2 * (18px + 4px + 27px + 8px) + (root.sensitivity-error == "" ? 0px : 28px)
         + (root.swap-macos-ctrl-cmd-visible ? 2 : 1) * 36px
         + (root.global-keyboard-hook-visible ? 36px : 0px)
+        + 36px
         + (root.remote-resolution-visible ? 57px + (root.remote-resolution-feedback == "" ? 0px : 32px) : 0px);
     private property <length> video-menu-height: min(root.settings-content-height,
         max(control.y, video.height - control.y - root.control-toolbar-height) - root.control-panel-gap);
@@ -2901,6 +2905,11 @@ export component StreamWindow inherits Window {
                             label: StreamStrings.swap-macos-ctrl-cmd;
                             checked <=> root.swap-macos-ctrl-cmd;
                             toggled(enabled) => { root.save-swap-macos-ctrl-cmd(enabled); }
+                        }
+                        StreamToggleRow {
+                            label: StreamStrings.merged-screen;
+                            checked <=> root.merged-screen-active;
+                            toggled(enabled) => { root.toggle-merged-screen(enabled); }
                         }
                         if root.sensitivity-error != "": Text {
                             text: root.sensitivity-error; color: UiTheme.secondary-text(#59636d); font-size: 11px; wrap: word-wrap;

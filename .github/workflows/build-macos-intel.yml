@@ -8,7 +8,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 240
     env:
-      CROSSDESK_VERSION_ARG: "1.7.12-20261215"
+      CROSSDESK_VERSION_ARG: "99.99.99-20991231"
       MACOSX_DEPLOYMENT_TARGET: "14.0"
       CFLAGS: "-mmacosx-version-min=14.0"
       CXXFLAGS: "-mmacosx-version-min=14.0"
