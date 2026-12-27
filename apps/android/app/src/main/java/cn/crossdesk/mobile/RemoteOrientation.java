@@ -36,14 +36,20 @@ final class RemoteOrientation {
     }
 
     static void apply(Activity activity, SharedPreferences profile, SharedPreferences global, boolean fullScreenPhone) {
-        int orientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
-        if (fullScreenPhone) {
-            if (enabled(profile, global)) {
-                orientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR;
-            } else if (isLandscape(activity)) {
+        int orientation;
+        if (!fullScreenPhone) {
+            orientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
+        } else if (enabled(profile, global)) {
+            // Rotate this session independently of the phone's rotation lock.
+            orientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR;
+        } else {
+            boolean landscape = lockedLandscape(profile, global);
+            if (landscape == isLandscape(activity)) {
+                // Keep the current side, including reverse landscape.
                 orientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED;
             } else {
-                orientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+                // Restore the saved direction after reconnecting or leaving multi-window mode.
+                orientation = landscape ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
             }
         }
         if (activity.getRequestedOrientation() != orientation) activity.setRequestedOrientation(orientation);

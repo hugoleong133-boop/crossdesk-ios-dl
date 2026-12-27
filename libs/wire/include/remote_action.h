@@ -98,6 +98,14 @@ enum ServiceCommandFlag { send_sas = 0, lock_workstation };
 // Largest relative displacement accepted from one packet, in host pixels.
 inline constexpr float kMaxRelativeMouseDelta = 10000.0f;
 
+// Legacy wheel steps are signed. Allow the CLI's 10 x 120 maximum while
+// bounding the number of button pairs X11 emits for a single action.
+inline constexpr int kMaxWheelSteps = 1200;
+
+constexpr bool ValidWheelSteps(int steps) {
+  return steps >= -kMaxWheelSteps && steps <= kMaxWheelSteps;
+}
+
 // stationary is used only in reconstructed host frames.
 enum class TouchPhase { down, move, up, cancel, stationary };
 inline constexpr int kMaxTouchContacts = 10;
@@ -147,6 +155,15 @@ struct KeyboardState {
   uint32_t seq;
   std::size_t pressed_count;
   KeyboardStateKey pressed_keys[kMaxKeyboardStateKeys];
+};
+
+// A controller can report a subset of the locks. Unknown is distinct from off.
+struct KeyboardLocks {
+  std::optional<bool> caps;
+  std::optional<bool> num;
+  std::optional<bool> scroll;
+
+  bool Empty() const { return !caps && !num && !scroll; }
 };
 
 // Optional presentation metadata. Zero preserves pre-metadata peers' behavior.
@@ -201,6 +218,7 @@ struct CursorImage {
   int32_t hotspot_y = 0;
   float scale_factor = 1.0f;
   std::string data;  // Base64-encoded PNG.
+  std::string and_xor_mask{};  // Optional Base64-encoded monochrome cursor planes.
 };
 
 enum class HostPlatform { Unknown, Windows, MacOS, Linux, IOS, Android, HarmonyOS };
@@ -293,6 +311,7 @@ struct PrivacyStatus {
   // Monotonic event counter retained across status heartbeats and recovery.
   uint32_t local_unlock_revision;
   bool physical_displays_off;
+  bool lock_screen_supported;
 };
 
 struct VideoSettings {
@@ -341,6 +360,10 @@ struct RemoteAction {
   // Absence means the host only knows the legacy supports_text_input flag.
   std::optional<bool> prefers_ime_keys;
 
+  // Only an initial keyboard_state snapshot requests a lock state change.
+  // Absent on ordinary heartbeats, releases and legacy peers.
+  KeyboardLocks keyboard_locks;
+
   // Only hosts supporting a one-time lock advertise their disconnect policy.
   std::optional<bool> lock_on_disconnect;
   bool other_controllers_connected = false;
@@ -350,6 +373,8 @@ struct RemoteAction {
   // Optional order of pointer events across the motion and reliable streams.
   uint64_t pointer_sequence = 0;
   int mouse_display = -1;  // An absolute pointer target, or the host-selected display.
+  // An absolute left release can request a minimum press for polling apps.
+  bool mouse_click_compatibility = false;
 
   // Committed UTF-8 text. Kept outside the POD union for automatic ownership.
   std::string text;

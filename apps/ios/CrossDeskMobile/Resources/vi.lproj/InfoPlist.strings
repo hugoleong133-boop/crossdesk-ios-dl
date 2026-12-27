@@ -1,0 +1,3 @@
+"NSLocalNetworkUsageDescription" = "玄控 dùng mạng LAN để phát hiện thiết bị và thiết lập kết nối điều khiển từ xa P2P gốc.";
+"NSMicrophoneUsageDescription" = "Khi bật chia sẻ, 玄控 sẽ gửi âm thanh từ micrô này đến máy tính đang kết nối.";
+"NSMotionUsageDescription" = "Khi bật tính năng tự động xoay, 玄控 sử dụng gia tốc kế trên điện thoại để xác định hướng và xoay màn hình từ xa theo điện thoại.";

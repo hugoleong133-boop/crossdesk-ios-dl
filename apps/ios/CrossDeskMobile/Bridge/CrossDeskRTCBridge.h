@@ -100,7 +100,9 @@ typedef struct {
  supportsVideoSettings:(BOOL)supportsVideoSettings
  supportsHighFrameRate:(BOOL)supportsHighFrameRate
      supportsTextInput:(BOOL)supportsTextInput
+        prefersImeKeys:(nullable NSNumber *)prefersImeKeys
  supportsRelativeMouse:(BOOL)supportsRelativeMouse
+  supportsPreciseWheel:(BOOL)supportsPreciseWheel
    supportsNativeTouch:(BOOL)supportsNativeTouch
      supportsNativePen:(BOOL)supportsNativePen
     supportsMicrophone:(BOOL)supportsMicrophone
@@ -186,6 +188,7 @@ typedef struct {
                       audioHandler:(void (^)(NSData *pcm, NSTimeInterval receivedAt))handler;
 @property(nonatomic) BOOL viewOnly;
 @property(atomic) BOOL windowsUnlockPending;
++ (NSString *)keyboardMapping:(NSString *)request NS_SWIFT_NAME(keyboardMapping(_:));
 + (NSString *)gameLayout:(NSString *)request NS_SWIFT_NAME(gameLayout(_:));
 + (NSString *)diagnosticReport:(NSString *)host port:(NSInteger)port lastFailure:(BOOL)failure
     NS_SWIFT_NAME(diagnosticReport(_:port:lastFailure:));
@@ -250,9 +253,10 @@ typedef struct {
                      y:(float)y
                 action:(CrossDeskPointerAction)action
     NS_SWIFT_NAME(sendPointer(x:y:action:));
-- (void)sendScrollX:(float)x y:(float)y deltaX:(NSInteger)deltaX
-              deltaY:(NSInteger)deltaY;
-- (void)sendWindowsKeyCode:(NSUInteger)keyCode isDown:(BOOL)isDown;
+- (void)sendScrollX:(float)x y:(float)y vertical:(BOOL)vertical
+             amount:(NSInteger)amount precise:(BOOL)precise;
+- (void)sendWindowsKeyCode:(NSUInteger)keyCode isDown:(BOOL)isDown
+                   profile:(NSString *)profile swap:(BOOL)swap;
 - (void)sendKeyChord:(NSUInteger)keyCode modifiers:(NSArray<NSNumber *> *)modifiers;
 - (void)sendText:(NSString *)text;
 - (void)sendCommittedText:(NSString *)text;

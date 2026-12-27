@@ -1,2 +1,3 @@
 "NSLocalNetworkUsageDescription" = "玄控 utiliza la red local para descubrir y establecer conexiones nativas de control remoto P2P.";
 "NSMicrophoneUsageDescription" = "Cuando activas el uso compartido, 玄控 envía el audio de este micrófono al equipo conectado.";
+"NSMotionUsageDescription" = "Con la rotación automática activada, 玄控 usa el acelerómetro del teléfono para detectar su orientación y girar la pantalla remota.";

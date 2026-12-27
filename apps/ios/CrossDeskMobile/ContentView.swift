@@ -115,8 +115,11 @@ struct ContentView: View {
         .onValueChange(of: scenePhase) { phase in
             if phase == .active {
                 session.applicationDidBecomeActive()
-            } else if phase == .background {
-                session.applicationDidEnterBackground()
+            } else {
+                AppOrientation.suspend()
+                if phase == .background {
+                    session.applicationDidEnterBackground()
+                }
             }
         }
     }
@@ -1408,7 +1411,7 @@ private struct ServerSettingsView: View {
         Section(NSLocalizedString("画面偏好", comment: "")) {
             VStack(alignment: .leading) {
                 Text(NSLocalizedString("偏好模式", comment: "")).font(.subheadline)
-                Picker(NSLocalizedString("偏好模式", comment: ""), selection: profile.videoAdaptationPolicy) {
+                Picker(NSLocalizedString("偏好模式", comment: ""), selection: profile.videoPreference) {
                     ForEach(VideoAdaptationPolicy.allCases) { policy in
                         Text(policy.title).tag(policy)
                     }
@@ -1438,7 +1441,7 @@ private struct ServerSettingsView: View {
         .listRowBackground(MobileTheme.surface)
         Section(NSLocalizedString("屏幕方向", comment: "")) {
             settingsToggle(NSLocalizedString("自动旋转屏幕", comment: ""), isOn: profile.autoRotate,
-                           help: NSLocalizedString("手机全屏会话中，开启后跟随手机方向，关闭后保持横屏。", comment: ""))
+                           help: NSLocalizedString("手机全屏会话中，开启后画面随手机旋转，不受系统方向锁定影响。关闭后锁定当前方向。", comment: ""))
         }
         .listRowBackground(MobileTheme.surface)
     }
@@ -1772,7 +1775,7 @@ struct QuickFileSessionView: View {
             sendPicked(items)
             photoItems = []
         }
-        .sheet(isPresented: $showingFileImporter) {
+        .fullScreenCover(isPresented: $showingFileImporter) {
             DocumentFilePicker(allowsMultipleSelection: true) { urls in
                 showingFileImporter = false
                 let copied = urls.compactMap { importFile($0) }

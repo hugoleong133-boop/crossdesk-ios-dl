@@ -2,6 +2,7 @@ package cn.crossdesk.mobile;
 
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -57,6 +58,7 @@ final class NativeSession implements AutoCloseable {
     private static final ScheduledExecutorService RTC = Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "CrossDesk RTC"));
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Context context;
+    private final SharedPreferences settings;
     private final String cacheDirectory;
     private volatile Listener listener;
     final ClipboardSync clipboardSync;
@@ -97,6 +99,7 @@ final class NativeSession implements AutoCloseable {
     }
     private boolean signalReady, joining, started;
     private volatile boolean connected, supportsTextInput, supportsRelativeMouse, supportsNativeTouch, supportsNativePen;
+    private volatile boolean prefersImeKeys;
     private volatile RemoteMouseInput.WheelBackend wheelBackend = RemoteMouseInput.WheelBackend.DEFAULT;
     RemoteMouseInput.WheelBackend wheelBackend() { return wheelBackend; }
     // Checked on submission so releases queued before switching retain their RTC order.
@@ -238,12 +241,31 @@ final class NativeSession implements AutoCloseable {
     }
     boolean supportsMicrophone, microphoneSharing;
     private boolean windowsMicrophone;
+    private boolean microphoneRestorePending = true;
     private volatile long microphoneRequest;
     private long nextMicrophoneRequest;
     boolean microphonePending() { return microphoneRequest != 0; }
 
+    private String microphoneIdentity() { return direct ? verifiedKey : remote; }
+
+    void restoreMicrophoneIfReady() {
+        if (!microphoneRestorePending || !connected || !supportsMicrophone) return;
+        microphoneRestorePending = false;
+        String identity = microphoneIdentity();
+        if (identity.isEmpty() || !identity.equals(settings.getString(RecentConnections.microphoneKey(scope, remote), null))) return;
+        if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED)
+            microphonePermission(beginMicrophone(), true);
+    }
+
+    void disableMicrophone() {
+        stopMicrophone();
+        settings.edit().remove(RecentConnections.microphoneKey(scope, remote)).apply();
+    }
+
     long beginMicrophone() {
-        if (closed || !connected || viewOnly || !supportsMicrophone) return 0;
+        if (closed || !connected || viewOnly || !supportsMicrophone || microphonePending()) return 0;
+        microphoneRestorePending = false;
         nextMicrophoneRequest = nextMicrophoneRequest % 0xffffffffL + 1;
         microphoneRequest = nextMicrophoneRequest;
         listener.microphoneChanged();
@@ -269,6 +291,7 @@ final class NativeSession implements AutoCloseable {
         if (delay > 0) RTC.schedule(() -> tickMicrophone(request), delay, TimeUnit.MILLISECONDS);
     }
     void stopMicrophone() {
+        microphoneRestorePending = false;
         if (microphoneRequest == 0) return;
         microphoneRequest = 0;
         microphoneSharing = false;
@@ -363,11 +386,10 @@ final class NativeSession implements AutoCloseable {
                 this::sendAutomaticClipboard, error -> this.listener.controlFeedback(error));
         cacheDirectory = this.context.getCacheDir().getAbsolutePath();
         this.host = host; this.port = port; this.remote = remote; this.password = password;
-        forceRelay = this.context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-                .getBoolean(FORCE_RELAY_PREFERENCE, false);
-        proxyRemoteSession = this.context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-                .getBoolean(SESSION_PROXY_PREFERENCE, false);
-        signalingProxy = this.context.getSharedPreferences("settings", Context.MODE_PRIVATE).getString(PROXY_PREFERENCE, "");
+        settings = this.context.getSharedPreferences("settings", Context.MODE_PRIVATE);
+        forceRelay = settings.getBoolean(FORCE_RELAY_PREFERENCE, false);
+        proxyRemoteSession = settings.getBoolean(SESSION_PROXY_PREFERENCE, false);
+        signalingProxy = settings.getString(PROXY_PREFERENCE, "");
         timeout = () -> fail(remote.isEmpty() ? L10n.tr("服务器连接超时，请检查服务器地址和网络")
                 : L10n.tr("连接超时，请检查设备 ID、服务器及远端在线状态"));
         direct = remote.contains(":");
@@ -546,9 +568,11 @@ final class NativeSession implements AutoCloseable {
                     ui(() -> windowsUnlockEvent(event));
                 } else if (type == 12) {
                     ui(() -> {
-                        if (event.optLong("request") != microphoneRequest) return;
+                        if (!microphonePending() || event.optLong("request") != microphoneRequest) return;
                         microphoneSharing = event.optBoolean("sharing");
                         if (!microphoneSharing) microphoneRequest = 0;
+                        else if (!microphoneIdentity().isEmpty())
+                            settings.edit().putString(RecentConnections.microphoneKey(scope, remote), microphoneIdentity()).apply();
                         listener.microphoneChanged();
                         String error = event.optString("error");
                         if (!error.isEmpty()) listener.controlFeedback(L10n.tr(error));
@@ -562,17 +586,21 @@ final class NativeSession implements AutoCloseable {
                     JSONObject info=event.optJSONObject("host_info");
                     if(info!=null){
                         String version = info.optString("app_version");
-                        networkStatistics.receiveHost(info.optString("platform"), nValidAppVersion(version) ? version : "");
+                        String platform = info.optString("platform");
+                        networkStatistics.receiveHost(platform, nValidAppVersion(version) ? version : "");
                         // The first audio request can arrive before the host admits this controller.
                         AudioPlayer player = audio;
                         if (player != null) nControl(handle, 2, player.isEnabled() ? 1 : 0);
                         supportsFileBrowser = info.optBoolean("supports_file_browser");
                         if (!supportsFileBrowser) nFileBrowser(handle, null, false, false);
+                        // Older Macs accept text but cannot report an active input method.
+                        prefersImeKeys = "windows".equals(platform) ||
+                                ("macos".equals(platform) && info.optBoolean("prefers_ime_keys", true));
                         supportsTextInput=info.optBoolean("supports_text_input",false);
                         supportsNativePen = info.optBoolean("supports_native_pen", false);
                         supportsNativeTouch = info.optBoolean("supports_native_touch", false);
                         supportsRelativeMouse = info.optBoolean("supports_relative_mouse", false);
-                        if ("linux".equals(info.optString("platform"))) {
+                        if ("linux".equals(platform)) {
                             // Linux hosts predating the backend hint use the X11 wheel convention here.
                             wheelBackend = info.optBoolean("uses_wayland_pointer")
                                     ? RemoteMouseInput.WheelBackend.WAYLAND : RemoteMouseInput.WheelBackend.X11;
@@ -588,7 +616,7 @@ final class NativeSession implements AutoCloseable {
                             listener.disconnectLockChanged();
                             supportsMicrophone = info.optBoolean("supports_microphone");
                             windowsMicrophone = "windows".equals(info.optString("platform"));
-                            if (!supportsMicrophone) stopMicrophone();
+                            if (!supportsMicrophone && microphonePending()) stopMicrophone();
                         }
                         if (event.optInt("type", -1) == 23) {
                             completeDisconnectLock(event.optLong("request_id"), event.optBoolean("accepted"));
@@ -698,9 +726,9 @@ final class NativeSession implements AutoCloseable {
             scheduleFirstFrameRetry(1);
         });
     }
-    void pointer(float x, float y, int flag, int wheel) {
+    void pointer(float x, float y, int flag, int wheel, boolean compatibilityClick) {
         if (viewOnly) return;
-        execute(() -> { if (connected) nPointer(handle, x, y, flag, wheel); });
+        execute(() -> { if (connected) nPointer(handle, x, y, flag, wheel, compatibilityClick); });
     }
     void pointerRelative(int flag, float dx, float dy, int wheel) {
         if (viewOnly) return;
@@ -708,8 +736,10 @@ final class NativeSession implements AutoCloseable {
             if (connected && supportsRelativeMouse) nPointerRelative(handle, flag, dx, dy, wheel);
         });
     }
+    static native String keyboardMapping(String request);
     static native String gameLayout(byte[] request);
     boolean supportsTextInput() { return supportsTextInput; }
+    boolean prefersImeKeys() { return prefersImeKeys; }
     boolean supportsNativeTouch() { return supportsNativeTouch; }
     boolean supportsNativePen() { return supportsNativePen; }
     void touch(float[] points, boolean pen) {
@@ -727,9 +757,9 @@ final class NativeSession implements AutoCloseable {
                 nGameInput(handle, control, x, y, binding, supportsRelativeMouse);
         });
     }
-    void key(int code, boolean down) {
+    void key(int code, boolean down, String profile, boolean swap) {
         if (viewOnly) return;
-        execute(() -> { if (connected) nKey(handle, code, down); });
+        execute(() -> { if (connected) nPhysicalKey(handle, code, down, profile, swap); });
     }
     void chord(int code, int[] addedModifiers, boolean releaseKey) {
         if (viewOnly || closed || !connected) return;
@@ -881,9 +911,10 @@ final class NativeSession implements AutoCloseable {
     private static native boolean nWindowsUnlock(long handle, String target, byte[] password, boolean blank);
     private static native void nReady(long handle,String appVersion,byte[] displayResolutions);
     private static native void nTouch(long handle, int display, float[] points, boolean pen);
-    private static native void nPointer(long handle, float x, float y, int flag, int wheel);
+    private static native void nPointer(long handle, float x, float y, int flag, int wheel, boolean compatibilityClick);
     private static native void nGameInput(long handle, int control, float x, float y, int binding, boolean relative);
     private static native void nPointerRelative(long handle,int flag,float dx,float dy,int wheel);
+    private static native void nPhysicalKey(long handle, int code, boolean down, String profile, boolean swap);
     private static native void nKey(long handle, int code, boolean down);
     private static native void nText(long handle,byte[] text);
     private static native void nMicrophone(long handle, long request, boolean windows);

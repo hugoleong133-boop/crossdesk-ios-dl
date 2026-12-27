@@ -22,6 +22,7 @@
 #include <vector>
 
 #include <remote_action.h>
+#include <keyboard_mapper.h>
 #include <first_frame_retry.h>
 #include <preview_subscription.h>
 #include <stream_names.h>
@@ -41,6 +42,7 @@
 #include "rendering/video_latency.h"
 #include "runtime/net_traffic_stats_cache.h"
 #include "runtime/received_video_stats.h"
+#include "runtime/stream_liveness.h"
 #include "runtime/connection_auth_state.h"
 #include "runtime/unlock_exchange.h"
 #include "runtime/confirmed_video_frame_rate.h"
@@ -99,6 +101,7 @@ struct FileTransferState {
     uint32_t wire_file_id = 0;
     uint32_t parent_id = 0;
     bool notify_locally = true;
+    bool receiver_at_limit = false;
     std::optional<BatchProgress> batch;
   };
   std::vector<FileTransferInfo> file_transfer_list_;
@@ -111,16 +114,23 @@ struct RemoteSession {
   struct StartMode {
     bool background = false;
     bool view_only = false;
+    bool load_saved_password = false;
+    uint64_t recovery_from = 0;  // Original foreground Join, never a credential.
   };
 
   explicit RemoteSession(StartMode mode)
-      : wall_managed_(mode.background),
+      : recovery_from_(mode.recovery_from),
+        wall_managed_(mode.background),
         enable_mouse_control_(!mode.background && !mode.view_only),
         audio_capture_button_pressed_(!mode.background),
         view_only_(mode.view_only),
         control_mouse_(!mode.background && !mode.view_only),
         stream_window_open_(!mode.background) {}
 
+  // UI-owned. Only this Join's replacement may inherit its stream window.
+  uint64_t recovery_from_ = 0;
+  enum class DirectRetry { Idle, Manual, ConsentExpired };
+  std::atomic<DirectRetry> direct_retry_{DirectRetry::Idle};
   std::shared_ptr<Thumbnail> history_store_;
   uint64_t history_generation_ = 0;
   uint64_t history_password_revision_ = 0;
@@ -194,7 +204,7 @@ struct RemoteSession {
   bool exit_ = false;
   bool signal_connected_ = false;
   MiniRtcSignalStatus signal_status_ = MiniRtcSignalClosed;
-  bool connection_established_ = false;
+  std::atomic<bool> connection_established_{false};
   std::atomic<bool> was_connected_{false};
   // Transport callbacks publish changes; the UI thread persists history.
   std::atomic<bool> recent_connection_dirty_{false};
@@ -209,6 +219,7 @@ struct RemoteSession {
   enum class MicrophoneUi { off, waiting, sending, busy, remote_error, local_error, connection_error };
   MicrophoneUi microphone_ui_ = MicrophoneUi::off;  // UI thread.
   std::atomic<bool> microphone_supported_{false};
+  std::atomic<bool> microphone_restore_pending_{false};
   std::mutex microphone_reply_mutex_;
   uint32_t microphone_request_id_ = 0;
   std::optional<MicrophoneState> microphone_reply_;
@@ -224,6 +235,7 @@ struct RemoteSession {
   }
   char remote_password_[10] = "";
   bool used_temporary_password_ = false;
+  std::atomic<bool> used_saved_password_{false};
   ConnectionAuthState connection_auth_;
   // Owned by the UI thread. The immutable attempt ID also identifies its peer on retry.
   uint64_t join_attempt_ = 0;
@@ -257,6 +269,9 @@ struct RemoteSession {
   DisplayWindowFrames display_windows_;
   LegacyDisplayInput legacy_display_input_;
   size_t video_size_ = 0;
+  // Assign before conversion. Only publish a completed frame if its
+  // sequence is newer than the last frame or session reset (under the lock).
+  std::atomic<uint64_t> video_input_sequence_{0};
   uint64_t video_frame_sequence_ = 0;
   VideoLatencyFrame video_frame_timing_;
   std::shared_ptr<VideoLatencyStats> video_latency_ =
@@ -267,7 +282,18 @@ struct RemoteSession {
   // Host metadata and dismissal state belong to this connection and are
   // protected by remote_version_mutex_.
   std::mutex remote_version_mutex_;
-  MacosModifierSwap modifier_swap_;  // Protected by remote_version_mutex_.
+  KeyboardMapper key_mapper_;
+  KeyboardProfile key_profile_;
+  std::string MappingScope(bool device) const {
+    std::string name = HostPlatformName(remote_platform_);
+    return device ? name + "/" + device_preference_key_ : name;
+  }
+  template <class Config>
+  void LoadKeyboardMapping(const Config& config) {
+    auto encoded = config.KeyboardMapping(MappingScope(true));
+    if (!encoded) encoded = config.KeyboardMapping(MappingScope(false));
+    if (!key_profile_.Decode(encoded.value_or(""))) key_profile_ = {};
+  }
   bool remote_host_info_received_ = false;
   std::optional<bool> lock_on_disconnect_;
   bool other_controllers_connected_ = false;
@@ -304,6 +330,9 @@ struct RemoteSession {
   bool privacy_status_received_ = false;
   bool privacy_unlock_notice_ = false;
   bool privacy_desktop_available_ = true;
+  bool PrivacyAvailable() const {  // Caller holds privacy_status_mutex_.
+    return privacy_desktop_available_ || (privacy_status_received_ && privacy_status_.lock_screen_supported);
+  }
   bool privacy_restore_pending_ = false;
   PrivacyRequest privacy_request_;
   uint64_t privacy_status_tick_ = 0;
@@ -329,6 +358,7 @@ struct RemoteSession {
   std::chrono::steady_clock::time_point last_latency_refresh_{};
   std::optional<VideoLatencyStats::Snapshot> video_latency_snapshot_;
   NetTrafficStatsCache net_traffic_stats_;
+  StreamLiveness stream_liveness_;
   ReceivedVideoStats received_video_stats_;
 
   using QueuedFile = FileTransferState::QueuedFile;

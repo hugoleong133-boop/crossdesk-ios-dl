@@ -297,7 +297,7 @@ struct Mobile {
         Button({ type: ButtonType.Normal }) {
           Row({ space: 2 }) {
             ForEach([0, 1, 2], () => {
-              Circle().width(2.5).height(2.5).fill($r('sys.color.font_primary'))
+              Row() {}.width(2.5).height(2.5).borderRadius(1.25).backgroundColor($r('sys.color.font_primary'))
             })
           }.width(26).height(17).justifyContent(FlexAlign.Center)
             .backgroundColor($r('sys.color.background_secondary'))
@@ -515,7 +515,7 @@ struct Mobile {
       this.SectionTitle(tr("屏幕方向"))
       Column() {
         this.SettingsToggle(tr("自动旋转屏幕"), this.state.autoRotate,
-          tr("手机全屏会话中，开启后遵循系统旋转设置，关闭后锁定当前屏幕方向。"),
+          tr("手机全屏会话中，开启后画面随手机旋转，不受系统方向锁定影响。关闭后锁定当前方向。"),
           (value: boolean) => this.controller?.setAutoRotate(value))
       }.padding({ left: 16, right: 16, top: 4, bottom: 4 }).width('100%').backgroundColor(this.theme.surface)
         .borderRadius(26).border({ width: 0.5, color: this.theme.line })
