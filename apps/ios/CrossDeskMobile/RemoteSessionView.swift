@@ -3153,7 +3153,6 @@ private struct RemoteIBeamShape: Shape {
     }
 }
 
-HEAD
 // MARK: - "Download from computer" browser sheet
 //
 // Layout mirrors UU Remote's "从电脑下载文件到手机": quick-paths screen, then a

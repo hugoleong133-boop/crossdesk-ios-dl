@@ -525,8 +525,8 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
             value.saveGlobal()
         }
         if key == activeProfileKey {
-            if sessionVisible && value.autoRotate != preferences.autoRotate {
-                AppOrientation.setSessionAutoRotate(value.autoRotate)
+            if sessionVisible && value.orientation != preferences.orientation {
+                AppOrientation.setSessionOrientation(value.orientation)
             }
             preferences = value
         } else { objectWillChange.send() }
@@ -2335,7 +2335,7 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
             restoreMicrophoneIfReady()
             presentWindowsUnlockIfReady()
             updateAudioPlayback()
-            AppOrientation.setSessionAutoRotate(preferences.autoRotate)
+            AppOrientation.setSessionOrientation(preferences.orientation)
         case 2: connectionStatus = NSLocalizedString("正在收集 ICE 候选", comment: "")
         case 3: finishConnection(withError: NSLocalizedString("网络连接已中断，请重新连接。", comment: ""))
         case 4:
