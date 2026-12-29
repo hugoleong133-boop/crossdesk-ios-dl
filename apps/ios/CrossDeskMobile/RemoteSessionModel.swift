@@ -1538,6 +1538,11 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
         cancelVideoRecovery()
     }
 
+    func requestVideoKeyFrame() {
+        guard isConnected else { return }
+        bridge.requestKeyFrame()
+    }
+
     func resumeVideoAfterForeground() {
         guard videoWasBackgrounded else { return }
         videoWasBackgrounded = false

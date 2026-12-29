@@ -475,6 +475,12 @@ struct RemoteSessionView: View {
             if let point = session.remoteCursorPosition {
                 mouseInput.position(x: Float(point.x), y: Float(point.y))
             }
+            if session.isConnected {
+                // The first connection may have decoded a frame before this view
+                // was attached; ask for a fresh key frame so the display layer
+                // has something to present immediately.
+                session.requestVideoKeyFrame()
+            }
         }
         .onChange(of: session.isConnected) { connected in
             if connected { handlePendingQuickFileAction() }
