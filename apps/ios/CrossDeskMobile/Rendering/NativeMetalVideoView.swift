@@ -273,7 +273,7 @@ final class SampleBufferVideoView: UIView {
     }
 
     private func scheduleRetry() {
-        guard renderingActive, retryWorkItem == nil, retryAttempts < 40 else { return }
+        guard renderingActive, retryWorkItem == nil, retryAttempts < 100 else { return }
         retryAttempts += 1
         let item = DispatchWorkItem { [weak self] in
             guard let self else { return }
@@ -393,6 +393,22 @@ final class SampleBufferVideoView: UIView {
         pendingPixelBuffer = nil
         cancelRetry()
         submittedFrames &+= 1
+        // A corrupt or incomplete first frame can make the layer fail after
+        // enqueue. Keep the buffer and retry so a static desktop does not stay
+        // black waiting for another decoded frame.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let self, self.renderingActive,
+                  self.lastPixelBuffer === pixelBuffer else { return }
+            if self.videoLayer.status == .failed || self.videoLayer.requiresFlushToResumeDecoding {
+                NSLog("CrossDesk video layer failed after enqueue: %@",
+                      self.videoLayer.error?.localizedDescription ?? "unknown error")
+                self.videoLayer.flush()
+                self.lastPixelBuffer = nil
+                self.pendingPixelBuffer = pixelBuffer
+                self.retryAttempts = 0
+                self.scheduleRetry()
+            }
+        }
         if submittedFrames == 1 || submittedFrames.isMultiple(of: 300) {
             NSLog("CrossDesk presented video frame %llu (%zu x %zu)",
                   submittedFrames,
