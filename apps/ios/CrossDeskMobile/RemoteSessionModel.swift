@@ -2341,6 +2341,13 @@ final class RemoteSessionModel: NSObject, ObservableObject, CrossDeskRTCBridgeDe
             presentWindowsUnlockIfReady()
             updateAudioPlayback()
             AppOrientation.setSessionOrientation(preferences.orientation)
+            // The first connection can rotate from the portrait home screen
+            // after the first frame arrived. Ask for a fresh key frame once
+            // the rotation settles so the new layer has a frame to present.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                guard let self, self.isConnected, self.sessionVisible else { return }
+                self.bridge.requestKeyFrame()
+            }
         case 2: connectionStatus = NSLocalizedString("正在收集 ICE 候选", comment: "")
         case 3: finishConnection(withError: NSLocalizedString("网络连接已中断，请重新连接。", comment: ""))
         case 4:

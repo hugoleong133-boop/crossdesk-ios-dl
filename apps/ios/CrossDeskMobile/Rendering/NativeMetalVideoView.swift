@@ -217,6 +217,7 @@ final class SampleBufferVideoView: UIView {
     private var retryWorkItem: DispatchWorkItem?
     private var retryAttempts = 0
     private var renderingActive = false
+    private var lastLayoutSize = CGSize.zero
     private var submittedFrames: UInt64 = 0
     private var droppedFrames: UInt64 = 0
 
@@ -257,6 +258,24 @@ final class SampleBufferVideoView: UIView {
         guard window != nil, renderingActive, let buffer = lastPixelBuffer ?? pendingPixelBuffer else { return }
         // A frame may have been enqueued before SwiftUI attached this view to a
         // window. Re-submit the latest frame once the layer is on screen.
+        lastPixelBuffer = nil
+        videoLayer.flushAndRemoveImage()
+        retryAttempts = 0
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.renderingActive else { return }
+            _ = self.display(buffer, isActive: true)
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let size = bounds.size
+        guard size.width > 0, size.height > 0, size != lastLayoutSize else { return }
+        lastLayoutSize = size
+        guard renderingActive, let buffer = lastPixelBuffer ?? pendingPixelBuffer else { return }
+        // Rotation and first layout resize the layer. Re-submit the retained
+        // frame so the first connection does not stay black after rotating
+        // from the portrait home screen to the session orientation.
         lastPixelBuffer = nil
         videoLayer.flushAndRemoveImage()
         retryAttempts = 0
